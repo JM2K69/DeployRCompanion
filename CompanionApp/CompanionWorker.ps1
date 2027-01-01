@@ -37,7 +37,7 @@
     Author: Copilot
     Created: 2026-12-10
     Change History:
-    2026-12-31 - Compare DeployR update and boot-image generation dates using the boot-image metadata.
+    2026-12-31 - Compare DeployR update and boot-image last-generated dates using the boot-image metadata.
     2026-12-24 - Add review and import of steps created in the step builder, and a task-sequence inventory for Bootstrap.json.
     2026-12-20 - Add read-only review and ZIP packaging for GitHub step-definition contributions.
     2026-12-19 - Add the Events troubleshooting scope with a 1, 3, 7, or 30 day window.
@@ -513,22 +513,45 @@ function Get-CompanionInventory {
             Write-CommandTrace -Command 'Get-DeployRMetadata' -Parameters ([ordered]@{ Type = 'ContentItem' }) -Assign '$contentItems' -Why 'Lists the content items so each boot-image reference can be shown by name.' -Once 'list-ContentItem'
             $contentItems = @(Get-DeployRMetadata -Type ContentItem -ErrorAction Stop | Where-Object { $_ })
             $referenceFields = Get-CompanionBootReferenceFields
+            $contentDetails = @{}
             foreach ($image in $images) {
-                $lastRegenerationDate = ConvertTo-CompanionDateOffset $image.dateGenerated
+                $generationDate = $image.lastGeneratedDate
+                if ($null -eq $generationDate -or [string]::IsNullOrWhiteSpace([string]$generationDate)) {
+                    $generationDate = $image.dateGenerated
+                }
+                $lastRegenerationDate = ConvertTo-CompanionDateOffset $generationDate
+                $lastModifiedDate = ConvertTo-CompanionDateOffset $image.lastModifiedDate
                 $references = @(
                     foreach ($field in $referenceFields.Keys) {
                         $value = [string]$image.$field
                         $contentId = ''
                         $version = ''
                         $name = 'Not set'
+                        $referenceModifiedDate = $null
                         if (-not [string]::IsNullOrWhiteSpace($value)) {
                             $parts = $value -split ':', 2
                             $contentId = $parts[0]
                             $version = if ($parts.Count -eq 2) { $parts[1] } else { '' }
                             $match = $contentItems | Where-Object { [string]$_.id -eq $contentId } | Select-Object -First 1
                             $name = if ($match) { [string]$match.name } else { "Unavailable content item ($contentId)" }
+                            if ($match) {
+                                if (-not $contentDetails.ContainsKey($contentId)) {
+                                    Write-CommandTrace -Command 'Get-DeployRMetadata' -Parameters ([ordered]@{ Type = 'ContentItem'; Id = $contentId }) -Assign '$contentDetail' -Why 'Reads the assigned content versions so boot-image freshness can detect post-generation changes.' -Once "boot-content-$contentId"
+                                    $contentDetails[$contentId] = Get-DeployRMetadata -Type ContentItem -Id $contentId -ErrorAction Stop
+                                }
+                                $versionMatch = @($contentDetails[$contentId].versions | Where-Object { [string]$_.versionNo -eq $version }) | Select-Object -First 1
+                                $itemModifiedDate = ConvertTo-CompanionDateOffset $contentDetails[$contentId].lastModifiedDate
+                                $versionModifiedDate = if ($versionMatch) { ConvertTo-CompanionDateOffset $versionMatch.lastModifiedDate }
+                                $referenceModifiedDate = @($itemModifiedDate, $versionModifiedDate) | Where-Object { $_ } |
+                                    Sort-Object -Descending | Select-Object -First 1
+                                $contentDate = $referenceModifiedDate
+                                if ($contentDate -and (-not $lastModifiedDate -or $contentDate -gt $lastModifiedDate)) {
+                                    $lastModifiedDate = $contentDate
+                                }
+                            }
                         }
-                        @{ label = $referenceFields[$field]; id = $contentId; name = $name; version = $version }
+                        @{ label = $referenceFields[$field]; id = $contentId; name = $name; version = $version
+                            lastModifiedDate = $referenceModifiedDate }
                     }
                 )
                 @{
@@ -542,9 +565,11 @@ function Get-CompanionInventory {
                         "Relative path: $($image.relativePath)"
                         "Last generation status: $($image.lastGeneratedStatus)"
                         "Last DeployR build update: $(if ($localDates.DeployRUpdateDate) { ([DateTimeOffset]$localDates.DeployRUpdateDate).ToLocalTime().ToString('d') } else { 'Unavailable' })"
+                        "Date modified: $(if ($lastModifiedDate) { ([DateTimeOffset]$lastModifiedDate).ToLocalTime().ToString('g') } else { 'Unavailable' })"
                         "Last regeneration date: $(if ($lastRegenerationDate) { ([DateTimeOffset]$lastRegenerationDate).ToLocalTime().ToString('g') } else { 'Unavailable' })"
-                    ) -join "`n`n"
+                    ) -join "`n"
                     deployRUpdateDate = if ($localDates) { $localDates.DeployRUpdateDate } else { $null }
+                    lastModifiedDate = $lastModifiedDate
                     lastRegenerationDate = $lastRegenerationDate
                     references = $references
                 }

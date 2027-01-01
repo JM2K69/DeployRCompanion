@@ -13,6 +13,7 @@
     Author: Copilot
     Created: 2026-12-15
     Change History:
+    2026-12-31 - Cover link rejection separately from other file reparse points.
     2026-12-17 - Cover HP dates without leading zeros and Panasonic versions taken from the selected ZIP link.
     2026-12-17 - Cover the read-only HP, Dell and Panasonic server status scan.
     2026-12-16 - Cover HP extraction exit codes and driver-tree validation.
@@ -312,6 +313,13 @@ try {
     $null = New-Item -ItemType Directory -Path $driverFolder -Force
     [IO.File]::WriteAllText((Join-Path $driverFolder 'net.inf'), 'fixture INF')
     [IO.File]::WriteAllText((Join-Path $driverFolder 'net.sys'), 'fixture driver')
+    $contentReparseTarget = Join-Path $fixtureRoot 'content-reparse-target'
+    $null = New-Item -ItemType Directory -Path $contentReparseTarget
+    [IO.File]::WriteAllText((Join-Path $contentReparseTarget 'redirected.inf'), 'fixture INF')
+    $contentJunction = Join-Path $driverFolder 'redirected'
+    $null = New-Item -ItemType Junction -Path $contentJunction -Target $contentReparseTarget
+    Assert-Throws { Assert-WinPEDriverTree -Folder $driverFolder } 'symbolic link or junction'
+    Remove-Item -LiteralPath $contentJunction -Force -ErrorAction Stop
     $script:fingerprint = Get-WinPEDriverFingerprint -Folder $driverFolder
     $contentName = Get-WinPEDriverContentName -Make HP
     $driverStorageRoot = Join-Path $fixtureRoot 'SourceRepo\DriverPacks'

@@ -19,6 +19,7 @@
     Author: Copilot
     Created: 2026-12-15
     Change History:
+    2026-12-31 - Allow non-link reparse points such as WOF-compressed HP driver files.
     2026-12-26 - Describe and tag published packs by manufacturer.
     2026-12-26 - Add Lenovo: combine a built-in list of its per-platform WinPE packs into one driver pack.
     2026-12-17 - Parse HP release dates without leading zeros and take the Panasonic version from the selected ZIP link.
@@ -663,7 +664,8 @@ function Assert-WinPEDriverTree {
     $entries = @((Get-Item -LiteralPath $Folder -Force -ErrorAction Stop)) +
         @(Get-ChildItem -LiteralPath $Folder -Recurse -Force -ErrorAction Stop)
     foreach ($entry in $entries) {
-        if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        # WOF-compressed files are reparse points, but unlike links they do not redirect the path outside the pack.
+        if ($entry.LinkType -in @('SymbolicLink', 'Junction')) {
             throw "WinPE driver content cannot include a symbolic link or junction: $($entry.FullName)"
         }
     }

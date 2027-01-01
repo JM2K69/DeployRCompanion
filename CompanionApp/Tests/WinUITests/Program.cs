@@ -126,7 +126,8 @@ try
     var currentBootImage = new ServerInventoryItem
     {
         DeployRUpdateDate = new DateTimeOffset(2026, 12, 30, 0, 0, 0, TimeSpan.Zero),
-        LastRegenerationDate = new DateTimeOffset(2026, 12, 30, 22, 10, 0, TimeSpan.Zero)
+        LastRegenerationDate = new DateTimeOffset(2026, 12, 30, 22, 10, 0, TimeSpan.Zero),
+        LastModifiedDate = new DateTimeOffset(2026, 12, 30, 22, 0, 0, TimeSpan.Zero)
     };
     Check(currentBootImage.RegenerationNeedsAttention == false &&
         new ServerInventoryItem
@@ -134,8 +135,23 @@ try
             DeployRUpdateDate = currentBootImage.DeployRUpdateDate,
             LastRegenerationDate = new DateTimeOffset(2026, 12, 29, 22, 10, 0, TimeSpan.Zero)
         }.RegenerationNeedsAttention == true &&
+        new ServerInventoryItem
+        {
+            LastModifiedDate = new DateTimeOffset(2026, 12, 30, 22, 11, 0, TimeSpan.Zero),
+            LastRegenerationDate = currentBootImage.LastRegenerationDate
+        }.RegenerationNeedsAttention == true &&
         new ServerInventoryItem().RegenerationNeedsAttention is null,
-        "Boot-image freshness did not compare regeneration and DeployR update dates.");
+        "Boot-image freshness did not compare regeneration, DeployR update, and content modification dates.");
+    Check(new BootContentReference
+    {
+        LastModifiedDate = new DateTimeOffset(2026, 12, 30, 22, 10, 0, TimeSpan.Zero)
+    }.LastModifiedText.StartsWith("Last modified date:", StringComparison.Ordinal) &&
+        new BootContentReference().LastModifiedText == "", "Assigned boot content did not format its modification date.");
+    var generationLogs = Path.Combine(Path.GetTempPath(), "DeployR Companion generation logs");
+    var generationId = Guid.Parse("00000003-0000-0000-0000-000000000001");
+    Check(BootImageGenerationLog.Resolve(generationLogs, generationId) ==
+        Path.Combine(generationLogs, $"{generationId:D}.log"),
+        "The boot-image generation log did not resolve from the selected GUID.");
     Check(ServerConnectionDiagnostics.Hostname("", "DeployR") == "DeployR", "An unconfigured server lost its profile fallback.");
     Check(ServerConnectionDiagnostics.DescribeLocalService("Stopped").Contains("stopped and cannot accept connections"),
         "Stopped-service diagnostics did not explain the failed connection.");

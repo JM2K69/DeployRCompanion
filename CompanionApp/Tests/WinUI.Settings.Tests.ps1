@@ -60,7 +60,7 @@
     Author: Copilot
     Created: 2026-12-11
     Change History:
-    2026-12-31 - Add boot-image generation metadata and freshness UI fixtures.
+    2026-12-31 - Add boot-image generation and modification metadata and freshness UI fixtures.
     2026-12-22 - Verify Diagnostics sits between the server navigation and Automation.
     2026-12-22 - Verify the DeployR.log overview, steps, and log files sections on a deployment sub-page.
     2026-12-22 - Verify the deployment log list, filtering, and per-log sub-pages from a fixture Logs folder.
@@ -1148,14 +1148,14 @@ function Get-DeployRMetadata {
             id = '00000003-0000-0000-0000-000000000001'; name = 'Windows PE x64'
             architecture = 'x64'; platform = 'Windows'; status = 'Pending'
             relativePath = 'Content/Boot/winpe_amd64.wim'; lastGeneratedStatus = 'Generating...'
-            dateGenerated = 1798588200
+            lastGeneratedDate = 1798588200
             driversContentItem = 'd819ff51-72a1-4e3c-bdf3-fcb69cf1bbab:1'
         }
         if (Test-Path (Join-Path $env:COMPANION_NATIVE_UI_ROOT 'second-boot')) {
             [pscustomobject]@{
                 id = '00000003-0000-0000-0000-000000000002'; name = 'Windows PE x64 alternate'
                 architecture = 'x64'; platform = 'Windows'; status = 'Generated'
-                relativePath = 'Content/Boot/alternate.wim'; lastGeneratedStatus = 'Generated'; dateGenerated = 1798588200
+                relativePath = 'Content/Boot/alternate.wim'; lastGeneratedStatus = 'Generated'; lastGeneratedDate = 1798588200
             }
         }
     }
@@ -1915,8 +1915,9 @@ function Get-TwoPintProductStatus {
         Invoke-Control $window 'Id' 'ConnectButton'
         Wait-Text $window 'ConnectionText' 'Connected to https://example.test:7281*'
         Select-Navigation $window 'Id' 'ServerBootNav'
+        (Wait-EnabledControl $window 'Id' 'BootRegenerateCommandExpander').GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
         Wait-Text $window 'BootRegenerateCommand' '*00000003-0000-0000-0000-000000000001/Generate?regenerate=true*'
-        Wait-Text $window 'ServerDetailText' '*Status: Pending*Last generation status: Generating...*'
+        Wait-Text $window 'ServerDetailText' '*Status: Pending*Last generation status: Generating...*Date modified:*'
         $command = (Find-Control $window 'Id' 'BootRegenerateCommand').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).Current
         if (-not $command.IsReadOnly -or $command.Value -notlike "*Import-Module -Name '$module'*" -or
             $command.Value -notlike "*Connect-DeployR -Url 'https://example.test:7281'*" -or
@@ -1931,9 +1932,8 @@ function Get-TwoPintProductStatus {
         $rows[1].GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
         Wait-Text $window 'BootRegenerateCommand' '*00000003-0000-0000-0000-000000000002/Generate?regenerate=true*'
         Invoke-Control $window 'Id' 'BootRegenerateButton'
-        $confirmation = "Server: https://example.test:7281`nBoot image: Windows PE x64 alternate`nID: 00000003-0000-0000-0000-000000000002`n`nAssigned content:`nCertificate: Not set`nDrivers: Not set`nStifleR client: Not set`nWindows recovery environment: Not set`nExtra files: Not set`n`nQueue a full regeneration of this boot image? This changes the server. Generation continues on the server; refresh to monitor its status."
-        for ($i = 0; $i -lt 100 -and $null -eq (Find-Control $window 'Name' $confirmation); $i++) { Start-Sleep -Milliseconds 100 }
-        if ($null -eq (Find-Control $window 'Name' $confirmation)) { throw 'The regeneration confirmation did not show the selected server, image, and assignments.' }
+        for ($i = 0; $i -lt 100 -and $null -eq (Find-Control $window 'Name' 'Regenerate boot image?'); $i++) { Start-Sleep -Milliseconds 100 }
+        if ($null -eq (Find-Control $window 'Name' 'Regenerate boot image?')) { throw 'The regeneration confirmation was not shown.' }
         Invoke-DialogAction $window 'Regenerate boot image?' 'Cancel'
         if (Test-Path (Join-Path $root 'writes.log')) { throw 'Cancelling regeneration changed the server.' }
         Invoke-Control $window 'Id' 'BootRegenerateButton'

@@ -12,7 +12,7 @@
     Author: Copilot
     Created: 2026-12-10
     Change History:
-    2026-12-31 - Verify boot-image generation dates are returned from DeployR metadata.
+    2026-12-31 - Verify boot-image last-generated dates are returned from DeployR metadata.
     2026-12-24 - Verify step builder review, import, update, stale reviews, and script syntax errors.
     2026-12-22 - Verify contribution ZIPs contain source folders with separate scripts and no content items.
     2026-12-20 - Verify contribution ZIP layout, catalog generation, shared dependencies, publication checks, and payload conflicts.
@@ -441,7 +441,7 @@ function Invoke-DeployRRestMethod {
             id = '00000003-0000-0000-0000-000000000001'; name = 'Windows PE x64'
             architecture = 'X64'; platform = 'Windows'; status = 'Pending'
             relativePath = 'Content/Boot/winpe_amd64.wim'; lastGeneratedStatus = 'Generating...'
-            dateGenerated = 1798588200
+            lastGeneratedDate = 1798588200; lastModifiedDate = 1798588250
             driversContentItem = "${contentId}:1"
             extraFilesContentItem = '11111111-2222-3333-4444-555555555555:2'
         }
@@ -560,6 +560,8 @@ function Invoke-DeployRRestMethod {
     $taggedContent | ConvertTo-Json -Depth 10 | Set-Content "$env:COMPANION_TEST_LOG.existing"
     Assert-NoFixtureWrites -Since $beforeInventory
     Write-Host 'PASS: connected Office status, full metadata, completed builds, missing items, duplicates, and explicit failures'
+    $taggedContent.versions[0].lastModifiedDate = 1798588300
+    $taggedContent | ConvertTo-Json -Depth 10 | Set-Content "$env:COMPANION_TEST_LOG.existing"
     $inventoryRequest.section = 'boot'
     $inventory = Invoke-FixtureOperation -Name 'inventory-boot' -Action Inventory -Request $inventoryRequest -Session $inventorySession
     if ($inventory.items.Count -ne 1 -or $inventory.items[0].references.Count -ne 5) { throw 'Boot inventory did not return one Windows x64 image and its five reference slots.' }
@@ -568,13 +570,15 @@ function Invoke-DeployRRestMethod {
     if ($inventory.items[0].details -notlike '*Status: Pending*' -or
         $inventory.items[0].details -notlike '*Last generation status: Generating...*' -or
         $inventory.items[0].details -notlike '*Last regeneration date: *' -or
-        [DateTimeOffset]$inventory.items[0].lastRegenerationDate -ne [DateTimeOffset]::FromUnixTimeSeconds(1798588200)) {
+        [DateTimeOffset]$inventory.items[0].lastRegenerationDate -ne [DateTimeOffset]::FromUnixTimeSeconds(1798588200) -or
+        [DateTimeOffset]$inventory.items[0].lastModifiedDate -ne [DateTimeOffset]::FromUnixTimeSeconds(1798588300)) {
         throw 'Boot inventory did not report both the image state and the current generation status.'
     }
     $driverReference = $inventory.items[0].references | Where-Object label -eq 'Drivers'
     $certificateReference = $inventory.items[0].references | Where-Object label -eq 'Certificate'
     $extraReference = $inventory.items[0].references | Where-Object label -eq 'Extra files'
     if ($driverReference.name -ne 'Shared' -or $driverReference.version -ne '1' -or
+        [DateTimeOffset]$driverReference.lastModifiedDate -ne [DateTimeOffset]::FromUnixTimeSeconds(1798588300) -or
         $certificateReference.name -ne 'Not set' -or $extraReference.name -notlike 'Unavailable content item*') {
         throw 'Boot references did not distinguish assigned, unassigned, and unavailable content.'
     }

@@ -20,7 +20,7 @@ internal static class ProductUpdateLog
         if (!File.Exists(ViewerPath))
             throw new FileNotFoundException("DeployR Log Viewer was not found. Repair or reinstall the DeployR client.", ViewerPath);
         if (!File.Exists(logPath))
-            throw new FileNotFoundException("The current installer log is not available yet.", logPath);
+            throw new FileNotFoundException("The requested DeployR log file is not available.", logPath);
         var info = new ProcessStartInfo(ViewerPath) { UseShellExecute = false };
         info.ArgumentList.Add(logPath);
         return info;

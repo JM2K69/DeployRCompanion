@@ -1028,9 +1028,9 @@
                                 <ListView x:Name="ServerList" SelectionMode="Single" SelectionChanged="ServerList_SelectionChanged"
                                           AutomationProperties.AutomationId="ServerList" />
                             </Border>
-                            <Border Grid.Column="1" CornerRadius="12" Padding="20" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                            <Border Grid.Column="1" CornerRadius="12" Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                                 <ScrollViewer VerticalScrollBarVisibility="Auto" AutomationProperties.AutomationId="ServerDetailScroll">
-                                    <StackPanel x:Name="ServerDetailStack" Spacing="16">
+                                    <StackPanel x:Name="ServerDetailStack" Spacing="8">
                                         <TextBlock x:Name="ServerDetailName" Text="Select an item" Style="{ThemeResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
                                         <TextBlock x:Name="ServerDetailId" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True"
                                                    AutomationProperties.AutomationId="ServerDetailId" />
@@ -1042,17 +1042,23 @@
                                                 Click="DeleteContent_Click" AutomationProperties.AutomationId="DeleteContentButton" />
                                         <StackPanel x:Name="BootRegenerateCommandPanel" Visibility="Collapsed" Spacing="8">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <Button x:Name="BootRegenerateButton" Content="Regenerate boot image..." Click="BootRegenerate_Click"
-                                                    AutomationProperties.AutomationId="BootRegenerateButton" />
+                                                <Button x:Name="BootRegenerateButton" Content="Regenerate boot image..." Click="BootRegenerate_Click"
+                                                        AutomationProperties.AutomationId="BootRegenerateButton" />
+                                                <Button x:Name="BootGenerationLogButton" Content="Open generation log"
+                                                        Click="BootGenerationLog_Click" AutomationProperties.AutomationId="BootGenerationLogButton" />
                                                 <Button Tag="server-boot" Click="ContextHelp_Click" Padding="6" MinWidth="32" MinHeight="32"
                                                         ToolTipService.ToolTip="Help with boot-image regeneration" AutomationProperties.Name="Help with boot-image regeneration"
                                                         AutomationProperties.AutomationId="BootRegenerateHelp"><FontIcon Glyph="&#xE946;" /></Button>
                                             </StackPanel>
-                                            <TextBlock Text="Manually regenerate this boot image" FontWeight="SemiBold" />
-                                            <TextBlock Text="Run in PowerShell 7 after reviewing the assigned content. This queues a full regeneration on the selected server. For interactive sign-in, omit the -Passcode parameter."
-                                                       TextWrapping="Wrap" />
-                                            <TextBox x:Name="BootRegenerateCommand" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
-                                                     FontFamily="Consolas" AutomationProperties.AutomationId="BootRegenerateCommand" />
+                                            <Expander Header="Manual regeneration command" HorizontalAlignment="Stretch" IsExpanded="False"
+                                                      AutomationProperties.AutomationId="BootRegenerateCommandExpander">
+                                                <StackPanel Spacing="8">
+                                                    <TextBlock Text="Run in PowerShell 7 after reviewing the assigned content. This queues a full regeneration on the selected server. For interactive sign-in, omit the -Passcode parameter."
+                                                               TextWrapping="Wrap" />
+                                                    <TextBox x:Name="BootRegenerateCommand" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                                                             FontFamily="Consolas" AutomationProperties.AutomationId="BootRegenerateCommand" />
+                                                </StackPanel>
+                                            </Expander>
                                         </StackPanel>
                                         <ItemsControl x:Name="ContentVersions">
                                             <ItemsControl.ItemTemplate>
@@ -1078,13 +1084,13 @@
                                         <ItemsControl x:Name="ServerReferences">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <StackPanel Spacing="6" Margin="0,0,0,16">
+                                                    <StackPanel Spacing="2" Margin="0,0,0,8">
                                                         <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
                                                         <HyperlinkButton Tag="{Binding Id}" IsEnabled="{Binding IsAssigned}" Click="BootReference_Click"
                                                                          Padding="0" HorizontalAlignment="Left" HorizontalContentAlignment="Left">
                                                             <TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" />
                                                         </HyperlinkButton>
-                                                        <TextBlock Text="{Binding Id}" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                                        <TextBlock Text="{Binding DetailText}" FontFamily="Consolas" FontSize="10" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                                                     </StackPanel>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>

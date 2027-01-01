@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -435,7 +436,7 @@ public sealed partial class MainWindow : Window
         ServerDetailName.Text = item.Name;
         ServerDetailId.Text = item.Id;
         ServerDetailId.Visibility = serverSection == "content" && item.Metadata.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
-        ServerDetailStack.Spacing = serverSection == "content" ? 8 : 16;
+        ServerDetailStack.Spacing = 8;
         ServerDetailText.Text = serverSection == "content" && item.Metadata.Count > 0
             ? ContentMetadataFormatter.Format(item.Metadata, true) : item.Details;
         ShowContentUsage(item);
@@ -443,6 +444,9 @@ public sealed partial class MainWindow : Window
         foreach (var version in item.Versions) version.IsInitiallyExpanded = item.Versions.Count == 1 || version.IsActive;
         ContentVersions.ItemsSource = item.Versions;
         BootRegenerateCommandPanel.Visibility = serverSection == "boot" ? Visibility.Visible : Visibility.Collapsed;
+        BootGenerationLogButton.Visibility = serverSection == "boot" && UsingLocalServer
+            ? Visibility.Visible : Visibility.Collapsed;
+        BootGenerationLogButton.IsEnabled = connected && !busy && UsingLocalServer;
         BootRegenerateCommand.Text = serverSection == "boot"
             ? $"Import-Module -Name {PowerShellGuideCatalog.Quote(settings.ModulePath)}\n" +
               $"Connect-DeployR -Url {PowerShellGuideCatalog.Quote(settings.Server)} -Passcode (Read-Host 'DeployR passcode' -MaskInput)\n" +
@@ -459,14 +463,16 @@ public sealed partial class MainWindow : Window
             };
             BootRegenerationFreshness.Title = item.RegenerationNeedsAttention switch
             {
-                true => "Boot image regenerated before the last DeployR update; regeneration recommended",
-                false => "Boot image regenerated after the last DeployR update",
+                true => "Boot image is older than a DeployR or assigned-content change; regeneration recommended",
+                false => "Boot image regenerated after the latest relevant change",
                 _ => "Boot-image regeneration date unavailable"
             };
             var update = item.DeployRUpdateDate?.ToLocalTime().ToString("d") ?? "Unavailable";
+            var modified = item.LastModifiedDate?.ToLocalTime().ToString("g") ?? "Unavailable";
             var regeneration = item.LastRegenerationDate?.ToLocalTime().ToString("g") ?? "Unavailable";
             BootRegenerationFreshness.Message =
-                $"Last DeployR build update: {update}{Environment.NewLine}Last regeneration date: {regeneration}";
+                $"Last DeployR build update: {update}{Environment.NewLine}Date modified: {modified}" +
+                $"{Environment.NewLine}Last regeneration date: {regeneration}";
         }
         else BootRegenerationFreshness.Visibility = Visibility.Collapsed;
     }
@@ -478,14 +484,117 @@ public sealed partial class MainWindow : Window
         if (!connected || serverSection != "boot" || ServerList.SelectedItem is not ServerInventoryItem item ||
             !Guid.TryParse(item.Id, out var id) || id == Guid.Empty)
             throw new InvalidOperationException("Connect and select a valid Windows x64 boot image first.");
-        var assignments = string.Join("\n", item.References.Select(reference => $"{reference.Label}: {reference.DisplayText}"));
-        var message = $"Server: {settings.Server}\nBoot image: {item.Name}\nID: {item.Id}\n\nAssigned content:\n{assignments}\n\n" +
-            "Queue a full regeneration of this boot image? This changes the server. Generation continues on the server; refresh to monitor its status.";
-        if (await AskAsync("Regenerate boot image?", message, "Regenerate") != ContentDialogResult.Primary) return;
+        if (await AskBootRegenerationAsync(item) != ContentDialogResult.Primary) return;
         await RequestBootRegenerationAsync(item, token);
         Notify("Regeneration requested", $"DeployR accepted the request for {item.Name}. Refresh server to monitor its status.", InfoBarSeverity.Success);
         ActivityDrawer.IsExpanded = true;
     });
+
+    private void BootGenerationLog_Click(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            if (!UsingLocalServer || ServerList.SelectedItem is not ServerInventoryItem item ||
+                !Guid.TryParse(item.Id, out var imageId))
+                throw new InvalidOperationException("Select a boot image on the local DeployR server first.");
+            var logPath = BootImageGenerationLog.Find(imageId);
+            Process.Start(ProductUpdateLog.ViewerStartInfo(logPath))?.Dispose();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
+        {
+            ActivityDrawer.IsExpanded = true;
+            ActivityBox.Text += $"\nERROR: {exception.Message}";
+            Notify("Could not open generation log", exception.Message, InfoBarSeverity.Error);
+        }
+    }
+
+    private async Task<ContentDialogResult> AskBootRegenerationAsync(ServerInventoryItem item)
+    {
+        var secondaryBrush = new SolidColorBrush(Colors.Gray);
+        Grid InfoRow(string label, FrameworkElement value)
+        {
+            var row = new Grid { ColumnSpacing = 12, Margin = new Thickness(0, 2, 0, 2) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var labelText = new TextBlock
+            {
+                Text = label, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Foreground = secondaryBrush
+            };
+            Grid.SetColumn(value, 1);
+            row.Children.Add(labelText);
+            row.Children.Add(value);
+            return row;
+        }
+
+        var content = new StackPanel { Spacing = 6, Width = 560 };
+        var serverValue = new TextBlock { Text = settings.Server, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
+        var imageValue = new TextBlock { Text = item.Name, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
+        var idValue = new TextBlock
+            { Text = item.Id, FontFamily = new FontFamily("Consolas"), FontSize = 11, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
+        AutomationProperties.SetAutomationId(serverValue, "BootConfirmationServer");
+        AutomationProperties.SetAutomationId(imageValue, "BootConfirmationImage");
+        AutomationProperties.SetAutomationId(idValue, "BootConfirmationId");
+        content.Children.Add(InfoRow("Server", serverValue));
+        content.Children.Add(InfoRow("Boot image", imageValue));
+        content.Children.Add(InfoRow("ID", idValue));
+        content.Children.Add(new TextBlock
+            { Text = "Assigned content", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 8, 0, 0) });
+
+        var referenceIndex = 0;
+        foreach (var reference in item.References)
+        {
+            var referenceValue = new StackPanel { Spacing = 1 };
+            var referenceText = new TextBlock
+            {
+                Text = reference.DisplayText, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true
+            };
+            AutomationProperties.SetAutomationId(referenceText, $"BootConfirmationReference{referenceIndex}");
+            referenceValue.Children.Add(referenceText);
+            if (!string.IsNullOrEmpty(reference.LastModifiedText))
+            {
+                referenceValue.Children.Add(new TextBlock
+                {
+                    Text = reference.LastModifiedText, FontSize = 11, TextWrapping = TextWrapping.Wrap,
+                    Foreground = secondaryBrush
+                });
+            }
+            referenceIndex++;
+            var row = InfoRow(reference.Label, referenceValue);
+            content.Children.Add(new Border
+            {
+                Child = row,
+                BorderBrush = secondaryBrush,
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Padding = new Thickness(0, 2, 0, 5)
+            });
+        }
+        content.Children.Add(new TextBlock
+        {
+            Text = "Queue a full regeneration of this boot image? This changes the server. Generation continues on the server; refresh to monitor its status.",
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0), IsTextSelectionEnabled = true
+        });
+        dialogOpen = true;
+        try
+        {
+            var dialog = new ContentDialog
+            {
+                XamlRoot = Root.XamlRoot,
+                RequestedTheme = Root.RequestedTheme,
+                Title = "Regenerate boot image?",
+                Content = new ScrollViewer { Content = content, MaxHeight = 440, Width = 580 },
+                PrimaryButtonText = "Regenerate",
+                CloseButtonText = "Cancel",
+                DefaultButton = ContentDialogButton.Close
+            };
+            AutomationProperties.SetAutomationId(dialog, "BootRegenerationConfirmationDetails");
+            AutomationProperties.SetName(dialog, "Regenerate boot image?");
+            return await dialog.ShowAsync();
+        }
+        finally { dialogOpen = false; }
+    }
 
     private async Task RequestBootRegenerationAsync(ServerInventoryItem item, CancellationToken token)
     {
@@ -1247,6 +1356,7 @@ public sealed partial class MainWindow : Window
         UpdateStepBuilderActions();
         DeleteContentButton.IsEnabled = !value && connected;
         BootRegenerateButton.IsEnabled = !value && connected;
+        BootGenerationLogButton.IsEnabled = !value && connected && UsingLocalServer;
         ContentVersions.IsEnabled = !value;
         ServerReferences.IsEnabled = !value;
         foreach (var control in new Control[] { ContentEditList, ContentEditSearch, ContentEditTypeFilter, ContentEditRefresh, ContentEditStatus, ContentEditTagMode, ContentEditTags })

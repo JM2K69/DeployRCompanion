@@ -153,14 +153,15 @@ public sealed class ServerInventoryItem
     public List<BootContentReference> References { get; set; } = [];
     public List<ContentEditTarget> Versions { get; set; } = [];
     public DateTimeOffset? DeployRUpdateDate { get; set; }
+    public DateTimeOffset? LastModifiedDate { get; set; }
     public DateTimeOffset? LastRegenerationDate { get; set; }
     [System.Text.Json.Serialization.JsonIgnore]
     public ContentUsage? Usage { get; set; }
     public string RowSummary => Usage is null ? Summary : $"{Summary} | {Usage.RowText}";
-    public bool? RegenerationNeedsAttention =>
-        DeployRUpdateDate is { } update && LastRegenerationDate is { } regeneration
-            ? regeneration.Date < update.Date
-            : null;
+    public bool? RegenerationNeedsAttention => LastRegenerationDate is not { } regeneration
+        ? null
+        : (DeployRUpdateDate is { } update && regeneration.Date < update.Date) ||
+          (LastModifiedDate is { } modified && regeneration < modified);
     public override string ToString() => Name;
 }
 
@@ -361,7 +362,12 @@ public sealed class BootContentReference
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
     public string Version { get; set; } = "";
+    public DateTimeOffset? LastModifiedDate { get; set; }
     public string DisplayText => string.IsNullOrEmpty(Version) ? Name : $"{Name}  |  v{Version}";
+    public string LastModifiedText => LastModifiedDate is { } date
+        ? $"Last modified date: {date.ToLocalTime():g}"
+        : "";
+    public string DetailText => string.IsNullOrEmpty(LastModifiedText) ? Id : $"{Id} | {LastModifiedText}";
     public bool IsAssigned => !string.IsNullOrEmpty(Id);
 }
 
