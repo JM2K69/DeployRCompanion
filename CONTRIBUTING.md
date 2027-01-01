@@ -73,3 +73,13 @@ In repository **Settings → Rules → Rulesets** (or branch protection for `mai
 
 The repository owner should also review changes to `.github/`, `CODEOWNERS`, and the
 catalog validator. Passing checks establish structural consistency, not code safety.
+
+## Companion development
+
+Every pull request that adds or changes user-visible Companion behavior, fixes a bug,
+or changes a documented workflow must update the root [`CHANGELOG.md`](CHANGELOG.md)
+before it is considered complete. Add the entry under the release date, describe the
+effect on users rather than the implementation, link to updated documentation when
+useful, and include the changelog change in the same commit or pull request as the
+feature. Tests, comments, and internal refactors do not need an entry unless they
+change observable behavior.

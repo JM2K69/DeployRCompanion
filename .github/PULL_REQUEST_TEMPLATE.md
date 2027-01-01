@@ -10,3 +10,7 @@ If this pull request changes the community catalog, please complete the checklis
 - [ ] I ran `Build-StepDefinitionCatalog.ps1 -Mode Generate` and included the generated `StepDefJSONs` and `StepDefinitions.json`.
 
 Automated checks validate catalog structure and references. They do not execute or certify contributed code.
+
+## Companion app change
+
+- [ ] I updated the root `CHANGELOG.md` for every user-visible feature, fix, or workflow change, or this PR has no user-visible impact.
