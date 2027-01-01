@@ -580,7 +580,9 @@
                             <Button x:Name="ProductRefresh" Content="Check versions" Click="ProductRefresh_Click" AutomationProperties.AutomationId="ProductRefresh" />
                             <CheckBox x:Name="ProductPreview" Content="Include preview releases" Click="ProductPreview_Click" AutomationProperties.AutomationId="ProductPreview" />
                             <Button x:Name="ProductUpgrade" Content="Review and upgrade selected" Click="ProductUpgrade_Click" AutomationProperties.AutomationId="ProductUpgrade" />
-                            <Button x:Name="ProductLogs" Content="Open update logs" Click="ProductLogs_Click" AutomationProperties.AutomationId="ProductLogs" />
+                            <Button x:Name="ProductLogs" Content="Open logs in Explorer" Click="ProductLogs_Click" AutomationProperties.AutomationId="ProductLogs" />
+                            <Button x:Name="ProductLaunchUpdateLog" Content="Launch Update log" Click="ProductLaunchUpdateLog_Click"
+                                    Visibility="Collapsed" AutomationProperties.AutomationId="ProductLaunchUpdateLog" />
                         </StackPanel>
                         <TextBlock x:Name="ProductCheckedAt" Grid.Row="2" Text="Versions have not been checked." TextWrapping="Wrap" AutomationProperties.AutomationId="ProductCheckedAt" />
                         <ListView x:Name="ProductUpdatesList" Grid.Row="3" SelectionMode="Multiple" IsMultiSelectCheckBoxEnabled="True"

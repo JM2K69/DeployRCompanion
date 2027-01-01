@@ -18,6 +18,7 @@
     <Compile Include="..\..\WinUI\OsdHistory.cs" Link="OsdHistory.cs" />
     <Compile Include="..\..\WinUI\OsdHistorySettings.cs" Link="OsdHistorySettings.cs" />
     <Compile Include="..\..\WinUI\ProductUpgradeRetry.cs" Link="ProductUpgradeRetry.cs" />
+    <Compile Include="..\..\WinUI\ProductUpdateLog.cs" Link="ProductUpdateLog.cs" />
     <Compile Include="..\..\WinUI\CommandTrace.cs" Link="CommandTrace.cs" />
     <Compile Include="..\..\WinUI\OfficePackage.cs" Link="OfficePackage.cs" />
     <Compile Include="..\..\WinUI\ApplicationPackage.cs" Link="ApplicationPackage.cs" />

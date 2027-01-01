@@ -1470,7 +1470,9 @@ does copy files; see [Upgrade from a ZIP file](#upgrade-from-a-zip-file).
    removes installer files older than the two newest versions of the upgraded
    products, without another prompt. The upgrade confirmation says so. See
    [Clean up old installers](#clean-up-old-installers).
-7. Review **Open update logs** for activity, requests/results and MSI logs under
+7. While an upgrade is running, select **Launch Update log** to follow the
+   current MSI installation log in DeployR Log Viewer. Review **Open logs in
+   Explorer** for activity, requests/results and MSI logs under
    `%ProgramData%\DeployRCompanion\Runs`. Reconnect after maintenance to reload the
    DeployR client/module. Reboot manually if required, then refresh and review any
    remaining upgrades.

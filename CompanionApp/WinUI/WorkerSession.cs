@@ -17,6 +17,8 @@ public sealed class WorkerSession(string workerPath, string dataRoot, bool conta
     private readonly object outputLock = new();
     private bool running;
 
+    public string? CurrentRunDirectory { get; private set; }
+
     public async Task<WorkerResult> RunAsync(string action, object request, string passcode, bool resetConnection,
         IProgress<string> progress, CancellationToken cancellationToken, DashboardCredentials? dashboardCredentials = null)
     {
@@ -26,6 +28,7 @@ public sealed class WorkerSession(string workerPath, string dataRoot, bool conta
         {
             var run = Path.Combine(dataRoot, "Runs", $"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");
             Directory.CreateDirectory(run);
+            CurrentRunDirectory = run;
             await File.WriteAllTextAsync(Path.Combine(run, "request.json"),
                 JsonSerializer.Serialize(request, CompanionJson.Options), cancellationToken);
             Start();

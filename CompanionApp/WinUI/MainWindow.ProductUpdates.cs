@@ -127,6 +127,9 @@ public sealed partial class MainWindow
         ProductUpgrade.IsEnabled = local && !busy && !checking && AutomationEnvironment.IsAdministrator &&
             selected.Length > 0 && selected.All(product => product.CanUpgrade);
         ProductLogs.IsEnabled = local && !busy && productRunDirectory is not null;
+        ProductLaunchUpdateLog.Visibility = installingProducts ? Visibility.Visible : Visibility.Collapsed;
+        ProductLaunchUpdateLog.IsEnabled = installingProducts &&
+            ProductUpdateLog.Latest(productRunDirectory) is not null && File.Exists(ProductUpdateLog.ViewerPath);
     }
 
     private void ClearProductUpdates()
@@ -258,6 +261,7 @@ public sealed partial class MainWindow
             $"After a fully successful upgrade, Companion removes installer files for the upgraded products that are older than their two newest versions from {ProductZipFolder} and {downloadPath}. Your Downloads folder is never touched.",
             "I have backups - upgrade") != ContentDialogResult.Primary) return;
         installingProducts = true;
+        UpdateProductUpdateActions();
         RecordPowerShellAction("ProductUpgrade", new
         {
             server = settings.Server,
@@ -284,12 +288,20 @@ public sealed partial class MainWindow
             WorkerResult outcome;
             while (true)
             {
-                outcome = await updates.RunAsync("ProductUpgrade", new
+                var upgrade = updates.RunAsync("ProductUpgrade", new
                 {
                     server = settings.Server, includePreview = ProductPreview.IsChecked == true, downloadPath,
                     zipFolder = ProductZipFolder, lockPath = ProductLockPath, expected, resume, upgradedServices = services
-                }, "", true, new Progress<string>(text => ActivityBox.Text = text), CancellationToken.None);
+                }, "", true, new Progress<string>(text =>
+                {
+                    ActivityBox.Text = text;
+                    UpdateProductUpdateActions();
+                }), CancellationToken.None);
+                productRunDirectory = updates.CurrentRunDirectory;
+                UpdateProductUpdateActions();
+                outcome = await upgrade;
                 productRunDirectory = outcome.RunDirectory;
+                UpdateProductUpdateActions();
                 if (outcome.Completion.Success) break;
                 var failure = new InvalidOperationException($"{outcome.Completion.ErrorMessage}\nLogs: {outcome.RunDirectory}. Review the logs before retrying; completed upgrades are not rolled back.");
                 if (outcome.Completion.ErrorKind != ProductUpgradeRetry.InstallerFailed || !await AskRetryInstallerAsync(outcome.Completion.ErrorMessage)) throw failure;
@@ -351,6 +363,23 @@ public sealed partial class MainWindow
         Process.Start(new ProcessStartInfo(productRunDirectory) { UseShellExecute = true });
         return Task.CompletedTask;
     });
+
+    private void ProductLaunchUpdateLog_Click(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            var logPath = ProductUpdateLog.Latest(productRunDirectory)
+                ?? throw new FileNotFoundException("No installer log is available for the current update.");
+            Process.Start(ProductUpdateLog.ViewerStartInfo(logPath))?.Dispose();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            ActivityDrawer.IsExpanded = true;
+            ActivityBox.Text += $"\nERROR: {exception.Message}";
+            Notify("Could not open update log", exception.Message, InfoBarSeverity.Error);
+        }
+    }
 
     private async void ProductOpenZipFolder_Click(object sender, RoutedEventArgs args) => await ExecuteAsync(_ =>
     {

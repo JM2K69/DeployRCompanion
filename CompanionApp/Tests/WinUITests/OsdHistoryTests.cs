@@ -9,6 +9,7 @@ internal static class OsdHistoryTests
         CheckOutput();
         CheckRetry();
         CheckProgress();
+        CheckUpdateLog();
         var root = Path.Combine(Path.GetTempPath(), $"DeployRCompanionOsdTests-{Guid.NewGuid():N}");
         var logs = Path.Combine(root, "Logs");
         Directory.CreateDirectory(logs);
@@ -79,7 +80,7 @@ internal static class OsdHistoryTests
                 Rejects<InvalidDataException>(invalid.Validate);
         }
         finally { Directory.Delete(root, recursive: true); }
-        Console.WriteLine("PASS: OSD history collection, report, limits, and repair; plain worker output; upgrade retry selection");
+        Console.WriteLine("PASS: OSD history collection, report, limits, and repair; plain worker output; upgrade retry and installer log selection");
     }
 
     private static void CheckOutput()
@@ -118,6 +119,24 @@ internal static class OsdHistoryTests
             Check(ProductUpgradeProgress.Read(folder.FullName) is { Products: ["StifleRServer"], Services: ["StifleRServer"] }, "The upgrade progress was not read.");
             File.WriteAllText(file, "{\"services\":null}");
             Rejects<InvalidDataException>(() => ProductUpgradeProgress.Read(folder.FullName));
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    private static void CheckUpdateLog()
+    {
+        var folder = Directory.CreateTempSubdirectory("DeployRCompanionUpdateLog");
+        try
+        {
+            Check(ProductUpdateLog.Latest(folder.FullName) is null, "An empty update run exposed an installer log.");
+            var oldLog = Path.Combine(folder.FullName, "DeployR-old.msi.log");
+            var newLog = Path.Combine(folder.FullName, "StifleR-new.msi.log");
+            File.WriteAllText(oldLog, "old");
+            File.WriteAllText(newLog, "new");
+            File.SetLastWriteTimeUtc(oldLog, DateTime.UtcNow.AddMinutes(-1));
+            File.SetLastWriteTimeUtc(newLog, DateTime.UtcNow);
+            File.WriteAllText(Path.Combine(folder.FullName, "activity.log"), "not an installer log");
+            Check(ProductUpdateLog.Latest(folder.FullName) == newLog, "The current update did not select its newest MSI log.");
         }
         finally { folder.Delete(recursive: true); }
     }
