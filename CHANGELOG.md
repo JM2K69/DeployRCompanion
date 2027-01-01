@@ -2,6 +2,16 @@
 
 Brief project updates; each category's changelog has more detail.
 
+## 2027-01-01
+
+- **Applications can be selected in bulk.** Added **Select All** and **Select all with Updates
+  available** buttons to the Applications page. The updates-only action selects only cards whose
+  latest checked version is newer than the version in DeployR.
+- **Filtered content can be selected in bulk.** Added **Select all showing tags** and
+  **Select all showing versions** to Bulk edit content. Each action selects only the matching
+  row type for items in the current search and type filter, preventing invalid mixed
+  item-tag/version status operations.
+
 ## 2026-12-31
 
 - **Boot-image freshness is visible before regeneration.** The x64 boot images page reads

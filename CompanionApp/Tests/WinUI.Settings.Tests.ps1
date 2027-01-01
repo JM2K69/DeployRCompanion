@@ -60,6 +60,7 @@
     Author: Copilot
     Created: 2026-12-11
     Change History:
+    2027-01-01 - Verify bulk application selection and filtered content selection controls.
     2026-12-31 - Add boot-image generation and modification metadata and freshness UI fixtures.
     2026-12-22 - Verify Diagnostics sits between the server navigation and Automation.
     2026-12-22 - Verify the DeployR.log overview, steps, and log files sections on a deployment sub-page.
@@ -1469,6 +1470,15 @@ function Get-TwoPintProductStatus {
         Wait-Text $window 'ContentEditCount' '0 selected | 2 content item(s) | 3 version(s)'
         Select-ComboValue $window 'ContentEditTypeFilter' 'Driver Pack'
         Wait-Text $window 'ContentEditCount' '0 selected | 1 content item(s) | 2 version(s)'
+        Invoke-Control $window 'Id' 'ContentEditSelectShowingTags'
+        Wait-Text $window 'ContentEditCount' '1 selected | 1 content item(s) | 2 version(s)'
+        Invoke-Control $window 'Id' 'ContentEditSelectShowingVersions'
+        Wait-Text $window 'ContentEditCount' '2 selected | 1 content item(s) | 2 version(s)'
+        if ((Find-Control $window 'Id' $itemId).Current.ToggleState -ne 'Off') {
+            throw 'Selecting visible versions left visible item tags selected.'
+        }
+        Toggle-Checkbox $window $allId
+        Wait-Text $window 'ContentEditCount' '0 selected*'
         Toggle-Checkbox $window $allId
         Wait-Text $window 'ContentEditCount' '2 selected*'
         Select-ComboValue $window 'ContentEditTypeFilter' 'Application'
@@ -3081,8 +3091,17 @@ public static class CompanionWindowIcon {
     Wait-Text $window 'ApplicationServer_firefox' "DeployR: 1.0.0.0 | Last updated: $localUpdated"
     Wait-Text $window 'ApplicationState_firefox' 'Update available'
     Wait-Text $window 'ApplicationState_thunderbird' 'Not created'
-    Toggle-Checkbox $window 'ApplicationSelect_firefox'
-    Toggle-Checkbox $window 'ApplicationSelect_thunderbird'
+    Invoke-Control $window 'Id' 'ApplicationsSelectAll'
+    if ((Find-Control $window 'Id' 'ApplicationSelect_firefox').Current.ToggleState -ne 'On' -or
+        (Find-Control $window 'Id' 'ApplicationSelect_thunderbird').Current.ToggleState -ne 'On') {
+        throw 'Select all did not select every application.'
+    }
+    Invoke-Control $window 'Id' 'ApplicationsSelectUpdates'
+    if ((Find-Control $window 'Id' 'ApplicationSelect_firefox').Current.ToggleState -ne 'On' -or
+        (Find-Control $window 'Id' 'ApplicationSelect_thunderbird').Current.ToggleState -ne 'Off') {
+        throw 'Updates-only selection did not select only applications with available updates.'
+    }
+    Invoke-Control $window 'Id' 'ApplicationsSelectAll'
     (Find-Control $window 'Id' 'Application_firefox').GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
     Wait-Text $window 'ApplicationItemTags_firefox' 'Existing item, Windows'
     Wait-Text $window 'ApplicationVersionTags_firefox' 'Existing version, stable, Windows, x64, en-US'

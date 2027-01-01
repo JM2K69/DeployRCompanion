@@ -235,8 +235,9 @@ public sealed partial class DeploymentLogView : UserControl
             AttentionRows.Children.Add(new TextBlock { Text = "No warnings or errors were logged." });
             return;
         }
-        var steps = run.Steps.Where(item => item.Step?.Log is not null)
-            .ToDictionary(item => item.Step!.Log!, item => item, ReferenceEqualityComparer.Instance);
+        var steps = new Dictionary<DeployRLogStep, DeploymentActivity>(ReferenceEqualityComparer.Instance);
+        foreach (var item in run.Steps.Where(item => item.Step?.Log is not null))
+            steps.Add(item.Step!.Log!, item);
         foreach (var entry in entries.Take(MaximumAttention))
         {
             var row = new Grid { ColumnSpacing = 10 };

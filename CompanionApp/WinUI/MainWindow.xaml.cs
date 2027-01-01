@@ -680,11 +680,26 @@ public sealed partial class MainWindow : Window
         if (loading) return;
         var selected = contentEditGroups.Sum(group => group.Selections.Count(selection => selection.Selected));
         ContentEditCount.Text = $"{selected} selected | {contentEditGroups.Count} content item(s) | {contentEditGroups.Sum(group => group.Versions.Count)} version(s)";
+        ContentEditSelectShowingTags.IsEnabled = !busy && contentEditGroups.Count > 0;
+        ContentEditSelectShowingVersions.IsEnabled = !busy && contentEditGroups.Any(group => group.HasVersions);
         ContentEditApply.IsEnabled = !busy && connected && selected > 0;
     }
 
     private void ContentEditSearch_Changed(object sender, TextChangedEventArgs args) => FilterContentEditor();
     private void ContentEditTypeFilter_Changed(object sender, SelectionChangedEventArgs args) => FilterContentEditor();
+    private void ContentEditSelectShowingTags_Click(object sender, RoutedEventArgs args) =>
+        SelectShowingContentRows(includeTags: true);
+    private void ContentEditSelectShowingVersions_Click(object sender, RoutedEventArgs args) =>
+        SelectShowingContentRows(includeTags: false);
+    private void SelectShowingContentRows(bool includeTags)
+    {
+        foreach (var group in contentEditGroups)
+        {
+            group.Item.Selected = includeTags;
+            foreach (var version in group.Versions) version.Selected = !includeTags;
+        }
+        UpdateContentEditSelection();
+    }
     private async void ContentEditRefresh_Click(object sender, RoutedEventArgs args) => await ExecuteAsync(RefreshContentEditorAsync);
 
     private async void ActivateVersion_Click(object sender, RoutedEventArgs args)
@@ -1359,7 +1374,9 @@ public sealed partial class MainWindow : Window
         BootGenerationLogButton.IsEnabled = !value && connected && UsingLocalServer;
         ContentVersions.IsEnabled = !value;
         ServerReferences.IsEnabled = !value;
-        foreach (var control in new Control[] { ContentEditList, ContentEditSearch, ContentEditTypeFilter, ContentEditRefresh, ContentEditStatus, ContentEditTagMode, ContentEditTags })
+        foreach (var control in new Control[] { ContentEditList, ContentEditSearch, ContentEditTypeFilter, ContentEditRefresh,
+                 ContentEditSelectShowingTags, ContentEditSelectShowingVersions,
+                 ContentEditStatus, ContentEditTagMode, ContentEditTags })
             control.IsEnabled = !value;
         UpdateContentEditSelection();
         ConnectButton.IsEnabled = !value;
@@ -1762,6 +1779,9 @@ public sealed partial class MainWindow : Window
     private void UpdateApplicationActions()
     {
         ApplicationsRefresh.IsEnabled = !busy;
+        ApplicationsSelectAll.IsEnabled = !busy && applicationCards.Count > 0;
+        ApplicationsSelectUpdates.IsEnabled = !busy &&
+            applicationCards.Any(card => card.State.Text.Equals("Update available", StringComparison.Ordinal));
         ApplicationsBuild.IsEnabled = !busy && connected && applicationCards.Any(card => card.Selected.IsChecked == true);
         foreach (var card in applicationCards)
         {
@@ -1771,6 +1791,16 @@ public sealed partial class MainWindow : Window
     }
 
     private async void ApplicationsRefresh_Click(object sender, RoutedEventArgs args) => await ExecuteAsync(RefreshApplicationsAsync);
+    private void ApplicationsSelectAll_Click(object sender, RoutedEventArgs args) =>
+        SelectApplications(card => true);
+    private void ApplicationsSelectUpdates_Click(object sender, RoutedEventArgs args) =>
+        SelectApplications(card => card.State.Text.Equals("Update available", StringComparison.Ordinal));
+    private void SelectApplications(Func<ApplicationCard, bool> predicate)
+    {
+        foreach (var card in applicationCards)
+            card.Selected.IsChecked = predicate(card);
+        UpdateApplicationActions();
+    }
     private async void ApplicationsBuild_Click(object sender, RoutedEventArgs args) =>
         await ExecuteAsync(token => BuildApplicationsAsync(applicationCards.Where(card => card.Selected.IsChecked == true).ToArray(), token));
 
@@ -1854,6 +1884,7 @@ public sealed partial class MainWindow : Window
         if (serverError is not null)
             throw new InvalidOperationException(serverError + (summary.Length > 0 ? $"\n{summary}" : ""));
         if (summary.Length > 0) Notify("Application lookup issues", summary, InfoBarSeverity.Warning, applicationScoped: true);
+        UpdateApplicationActions();
     }
 
     private static string[] ReadApplicationTags(JsonNode? value, string application, string level)
