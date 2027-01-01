@@ -4,13 +4,21 @@ Brief project updates; each category's changelog has more detail.
 
 ## 2026-12-31
 
-- **Boot-image freshness is visible before deployment.** The x64 boot images page uses the
-  DeployR boot-image object's generation date and the local DeployR installation date to show a
-  green current banner or a yellow recommendation to regenerate. It also lists both dates.
-  Companion never regenerates automatically.
+- **Boot-image freshness is visible before regeneration.** The x64 boot images page reads
+  DeployR's `lastGeneratedDate`, compares it with the local DeployR build date and the latest
+  modification date from the boot image and assigned content versions, and recommends
+  regeneration when the image is stale. Assigned content references include their last modified
+  date, details use a compact layout, and the regeneration review uses an aligned table with
+  separators. Companion never regenerates automatically.
+- **Open a boot-image generation log in DeployR Log Viewer.** On the selected local DeployR
+  server, Companion resolves the configured content location and opens
+  `Logs\<boot-image-guid>.log` for the selected image.
 - **Product update logs are easier to follow.** During an upgrade, Companion can launch the
   current MSI log in DeployR Log Viewer. **Open logs in Explorer** remains available for the
   complete run folder.
+- **HP WinPE driver packs accept Windows Overlay Filter compression.** WOF-compressed files are
+  reparse points but not links; preparation now allows them while continuing to reject symbolic
+  links and junctions.
 
 ## 2026-12-26
 
