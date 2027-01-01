@@ -2302,6 +2302,13 @@ function Get-TwoPintProductStatus {
         Invoke-Control $window 'Id' 'ProductUpgradeHelp'
         Wait-Text $window 'ContextHelpDocs' 'Official guide: updating DeployR Community'
         Wait-Text $window 'ContextHelpDocsAdditional' 'Official guide: updating DeployR Enterprise'
+        Select-Navigation $window 'Id' 'ServerSetupNav'
+        Wait-Text $window 'PageTitle' 'DeployR server setup'
+        if ($null -ne (Find-Control $window 'Name' 'Operation failed')) {
+            throw 'Opening DeployR server setup attempted to load an invalid server inventory section.'
+        }
+        Wait-HelpSection $window 'server-setup'
+        if ((Find-Control $window 'Id' 'DeployRSetupRun').Current.IsEnabled) { throw 'An incomplete setup plan was runnable.' }
         Invoke-Control $window 'Id' 'ContextHelpOpen'
         Wait-HelpSection $window 'product-updates'
         Select-Navigation $window 'Id' 'StifleRApplicationNav'
@@ -2659,6 +2666,7 @@ public static class CompanionWindowIcon {
             'AUTOMATION', 'SERVER MAINTENANCE', '2PINT SOFTWARE')
         Assert-NavigationOrder $window $headers
         Assert-NavigationOrder $window @('AUTOMATION', 'Scheduled Tasks', 'Scripts', 'SERVER MAINTENANCE')
+        Assert-NavigationOrder $window @('2PINT SOFTWARE', 'Product updates', 'DeployR server setup')
         $contentHeader = Find-Control $window 'Name' 'CONTENT CREATION'
         if ($contentHeader.Current.BoundingRectangle.Top -ge (Find-Control $window 'Id' 'StepsNav').Current.BoundingRectangle.Top) {
             throw 'Content Creation must appear above Step definitions.'

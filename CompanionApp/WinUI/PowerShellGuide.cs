@@ -203,6 +203,15 @@ internal static class PowerShellGuideCatalog
                 "# Companion offers 2Pint product ZIPs saved in this folder as upgrades, and copies newer ZIPs from your Downloads folder into it.\n" +
                 "Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'DeployRCompanion\\ProductZips') -Filter '*.zip' -ErrorAction SilentlyContinue | Select-Object Name, Length, LastWriteTime\n" +
                 "# Review vendor release notes and verify backups before installing server updates.",
+            "server-setup" =>
+                "# Setup is local and elevated; this page does not connect to an existing DeployR server.\n" +
+                "$packageRoot = '<extracted-2Pint-MSI-folder>'\n" +
+                "$fqdn = 'deployr.example.com'\n" +
+                "Resolve-DnsName -Name $fqdn -ErrorAction Stop\n" +
+                "Get-ChildItem -LiteralPath $packageRoot -Filter '*.msi' -Recurse | ForEach-Object {\n" +
+                "    Get-AuthenticodeSignature -LiteralPath $_.FullName | Select-Object Path, Status, @{n='Publisher';e={$_.SignerCertificate.Subject}}\n" +
+                "}\n" +
+                "# Companion then runs the bundled setup scripts in dependency order; IIS is excluded and DeployR keeps SQLite.",
             "support" =>
                 "Get-Module -ListAvailable DeployR.Utility | Select-Object Name, Version, Path\n" +
                 "Get-Command -Module DeployR.Utility | Sort-Object Name",
@@ -240,11 +249,12 @@ internal static class PowerShellGuideCatalog
             "osd-history" => "OSD history",
             "troubleshooting-platformr" => "Troubleshooting - PlatformR Status",
             "product-updates" => "Product updates",
+            "server-setup" => "DeployR server setup",
             "support" => "Support",
             "settings" => "Settings",
             _ => "DeployR Companion"
         };
-        var local = tag is "winget" or "scheduled" or "full-backup" or "product-updates" or "settings" or
+        var local = tag is "winget" or "scheduled" or "full-backup" or "product-updates" or "server-setup" or "settings" or
             "troubleshooting-prerequisites" or "troubleshooting-databases" or "troubleshooting-events" or "troubleshooting-platformr" or
             "deployment-logs" or "osd-history";
         var prefix = local
@@ -349,6 +359,20 @@ internal static class PowerShellGuideCatalog
                 "if ($signature.Status -ne 'Valid') { throw 'Installer signature is not valid.' }\n" +
                 "$confirm = Read-Host 'Type INSTALL after reviewing the package and backups'\n" +
                 "if ($confirm -ceq 'INSTALL') { Start-Process -FilePath $installer -ArgumentList '/qn /norestart' -Wait -PassThru }",
+            "ServerSetupStatus" =>
+                "$fqdn = " + Quote(GetString(request, "fqdn")) + "\n" +
+                "$packageRoot = " + Quote(GetString(request, "packageRoot")) + "\n" +
+                "Resolve-DnsName -Name $fqdn -ErrorAction Stop\n" +
+                "Get-ChildItem -LiteralPath $packageRoot -Filter '*.msi' -Recurse | Select-Object Name, FullName, Length",
+            "ServerSetupRun" =>
+                "# Review the signed MSI inventory and prerequisite/reboot plan before continuing.\n" +
+                "# Companion runs the pinned setup scripts from its Worker\\SetupScripts folder in dependency order.",
+            "ServerSetupStage" =>
+                "# Install one selected setup stage only after all earlier dependency stages are installed.\n" +
+                "# Companion verifies the package/FQDN plan and stops at any reboot checkpoint.",
+            "ServerSetupDownload" =>
+                "# Companion uses the current stable release feeds, published SHA-256 checksums, and extracted MSI signatures.\n" +
+                $"Get-ChildItem -LiteralPath {Quote(GetString(request, "destination", "<setup-package-folder>"))} -Filter '*.msi' -Recurse | Select-Object Name, FullName",
             "ProductCleanup" =>
                 "# Lists what Companion would consider; this example removes nothing.\n" +
                 $"Get-ChildItem -LiteralPath {Quote(GetString(request, "zipFolder", "<Companion-ZIP-folder>"))} -Filter '*.zip' -ErrorAction SilentlyContinue | Select-Object Name, Length, LastWriteTime\n" +
@@ -390,6 +414,7 @@ internal static class PowerShellGuideCatalog
             "StifleRClientUpload" => "The MSI/settings package is prepared locally first. Review names, install switches, status, and tags before running.",
             "WinPEDriverPublish" => "Driver discovery/extraction is vendor-specific. This example starts from an already prepared driver folder.",
             "ProductUpgrade" => "This is an installer invocation example, not the verified Companion upgrade workflow. Confirm package signature and vendor-specific switches first.",
+            "ServerSetupRun" or "ServerSetupStage" => "This is a machine-wide installation with reboot checkpoints. Run only on the intended new server, use verified 2Pint packages, and retain a snapshot or backup.",
             "ProductCleanup" => "Companion keeps the two newest versions of each 2Pint product and, after you confirm, removes older ZIPs and extracted installers from the ZIP folder and the current package folder. Your Downloads folder is never touched. This listing is a read-only approximation.",
             "DashboardApplicationUpload" => "Companion uses the authenticated Dashboard API for this workflow. The equivalent is intentionally not fabricated; this panel does not expose credentials or tokens.",
             "ScheduledSave" => "Standalone example only. Replace the runner path with the verified installed DeployRCompanion.Runner.exe path and review the job ID and schedule. Companion also validates and saves the task configuration.",
@@ -401,6 +426,7 @@ internal static class PowerShellGuideCatalog
             _ => ""
         };
         var needsDeployR = action is not ("Connect" or "ProductStatus" or "ProductUpgrade" or "ProductCleanup" or "BackupStatus" or "BackupCreate" or "FullBackupCreate" or
+            "ServerSetupStatus" or "ServerSetupRun" or "ServerSetupStage" or "ServerSetupDownload" or
             "StifleRClientPrepare" or "WinPEDriverPrepare" or "ServiceStatus" or
             "DashboardApplicationUpload" or "ScheduledSave" or "ScheduledEnable" or "ScheduledDisable" or "ScheduledRun" or "ScheduledStop" or "ScheduledDelete" or "ScheduledVerify" or
             "ClientInfo" or "Refresh" or "SetupClient");

@@ -13,6 +13,21 @@ Brief project updates; each category's changelog has more detail.
   item-tag/version status operations.
 - **Reporting has its own navigation section.** Deployment analysis and OSD history are now
   grouped under Reporting, separate from live server diagnostics.
+- **Guided DeployR server setup is available.** A new page under 2Pint Software plans and
+  executes the full 2PXE, iPXE Web Service, StifleR, and DeployR stack. It validates signed MSI
+  packages, detects completed prerequisites, uses SQLite for DeployR, excludes IIS and the
+  legacy iPXE-files archive, stops at reboot checkpoints, and resumes after restart.
+- **Setup readiness labels are clear and avoid false reboot warnings.** Stages show **Installed**
+  or **Needs install**, PowerShell 7.6+ display names are detected correctly, and unrelated
+  pending file renames no longer block setup. Only explicit Windows servicing state or a saved
+  Companion reboot checkpoint requires a restart. The setup banner names the exact reboot reason.
+- **Setup stages can run individually and required software can download automatically.** Each
+  dependency-ready setup row has an **Install** button. A separate **Download official software**
+  action retrieves the latest stable 2PXE, iPXE Web Service, StifleR, and DeployR release bundles,
+  verifies published checksums and MSI signatures, extracts them, and refreshes package validation.
+- **Setup logs now show version transitions.** Each install records the detected version before and
+  after the stage, and readiness checks no longer emit unrelated ServerManager compatibility
+  warnings into SQL or other stage logs.
 
 ## 2026-12-31
 

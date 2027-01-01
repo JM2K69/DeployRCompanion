@@ -163,6 +163,9 @@
                 <NavigationViewItem Content="Product updates" Tag="product-updates" AutomationProperties.AutomationId="ProductUpdatesNav">
                     <NavigationViewItem.Icon><SymbolIcon Symbol="Download" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem Content="DeployR server setup" Tag="server-setup" AutomationProperties.AutomationId="ServerSetupNav">
+                    <NavigationViewItem.Icon><SymbolIcon Symbol="Setting" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
                 <NavigationViewItem Content="Support" Tag="support" AutomationProperties.AutomationId="SupportNav">
@@ -566,6 +569,78 @@
                         </StackPanel>
                     </Grid>
                     </UserControl>
+                    <ScrollViewer x:Name="DeployRSetupPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
+                                  AutomationProperties.AutomationId="DeployRSetupPane">
+                        <StackPanel Spacing="16" MaxWidth="1100" HorizontalAlignment="Stretch">
+                            <InfoBar x:Name="DeployRSetupAvailability" IsOpen="True" IsClosable="False"
+                                     Title="Review the setup plan" Message="Enter the server FQDN and select the extracted 2Pint Software MSI folder, then refresh the plan."
+                                     AutomationProperties.AutomationId="DeployRSetupAvailability" />
+                            <Border Padding="16" CornerRadius="10" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="Full PXE stack" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                    <TextBlock Text="Installs SQL Express for iPXE Web Service, 2PXE, iPXE Web Service, StifleR Server, Dashboard and WMI Agent, and DeployR. DeployR uses SQLite. IIS is not offered, and the separate legacy iPXE-files archive is not required by the automated flow."
+                                               TextWrapping="Wrap" />
+                                    <TextBox x:Name="DeployRSetupFqdn" Header="Server FQDN" PlaceholderText="deployr.example.com"
+                                             AutomationProperties.AutomationId="DeployRSetupFqdn" />
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                        <TextBox x:Name="DeployRSetupPackages" Header="Extracted 2Pint Software MSI folder"
+                                                 PlaceholderText="Choose a folder containing the official 2PXE, iPXE, StifleR, and DeployR MSIs"
+                                                 AutomationProperties.AutomationId="DeployRSetupPackages" />
+                                        <Button x:Name="DeployRSetupBrowse" Grid.Column="1" Content="Browse..." Click="DeployRSetupBrowse_Click"
+                                                VerticalAlignment="Bottom" AutomationProperties.AutomationId="DeployRSetupBrowse" />
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button x:Name="DeployRSetupRefresh" Content="Refresh setup plan" Click="DeployRSetupRefresh_Click"
+                                                AutomationProperties.AutomationId="DeployRSetupRefresh" />
+                                        <Button x:Name="DeployRSetupDownload" Content="Download official software" Click="DeployRSetupDownload_Click"
+                                                AutomationProperties.AutomationId="DeployRSetupDownload" />
+                                        <Button x:Name="DeployRSetupOpenLogs" Content="Open setup logs" Click="DeployRSetupOpenLogs_Click"
+                                                AutomationProperties.AutomationId="DeployRSetupOpenLogs" />
+                                        <Button x:Name="DeployRSetupRun" Content="Review and install" Style="{ThemeResource AccentButtonStyle}"
+                                                Click="DeployRSetupRun_Click" IsEnabled="False" AutomationProperties.AutomationId="DeployRSetupRun" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="Package validation" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                            <ListView x:Name="DeployRSetupPackageStatus" SelectionMode="None"
+                                      AutomationProperties.AutomationId="DeployRSetupPackageStatus">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Spacing="3" Margin="4,8">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="12"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{Binding State}" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                            <TextBlock Text="Setup stages" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                            <ListView x:Name="DeployRSetupStages" SelectionMode="None" AutomationProperties.AutomationId="DeployRSetupStages">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid ColumnSpacing="16" Margin="4,8">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="220" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding Group}" FontSize="12"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding State}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding RebootText}" TextWrapping="Wrap" FontSize="12"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Content="Install" Tag="{Binding}" IsEnabled="{Binding CanInstall}"
+                                                    Click="DeployRSetupStage_Click" VerticalAlignment="Center"
+                                                    AutomationProperties.AutomationId="{Binding AutomationId}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </StackPanel>
+                    </ScrollViewer>
                     <ScrollViewer x:Name="ProductUpdatesPane" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <Grid RowSpacing="12" Padding="0,0,8,8">
                         <Grid.RowDefinitions>

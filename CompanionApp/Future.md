@@ -6,7 +6,8 @@ Nothing planned.
 
 ## Features
 
-Install DeployR Enterprise prerequisites and 2Pint Software by completing a guided setup workflow.
+Validate the guided full-stack setup on a clean Windows Server and use that
+validation to replace or refine the bundled POC installer assumptions.
 
 The initial implementation should target the full PXE stack:
 

@@ -192,7 +192,9 @@ public sealed partial class MainWindow : Window
             "tasks" => ("Task sequences", "Create and import task sequences for DeployR."),
             _ => null
         };
-        var nextServerSection = tag?.StartsWith("server-", StringComparison.Ordinal) == true ? tag["server-".Length..] : null;
+        var nextServerSection = tag?.StartsWith("server-", StringComparison.Ordinal) == true && tag != "server-setup"
+            ? tag["server-".Length..]
+            : null;
         if (nextServerSection is not null and not "edit" && nextServerSection != serverSection)
         {
             ServerSearchBox.Text = "";
@@ -213,6 +215,7 @@ public sealed partial class MainWindow : Window
         WinGetPane.Visibility = tag == "winget" ? Visibility.Visible : Visibility.Collapsed;
         AutomationPane.Visibility = tag == "scheduled" ? Visibility.Visible : Visibility.Collapsed;
         ProductUpdatesPane.Visibility = tag == "product-updates" ? Visibility.Visible : Visibility.Collapsed;
+        DeployRSetupPane.Visibility = tag == "server-setup" ? Visibility.Visible : Visibility.Collapsed;
         StifleRPane.Visibility = tag == "stifler-application" ? Visibility.Visible : Visibility.Collapsed;
         WinPEPane.Visibility = tag == "driver-packs" ? Visibility.Visible : Visibility.Collapsed;
         TransferPane.Visibility = tag == "transfer" ? Visibility.Visible : Visibility.Collapsed;
@@ -231,6 +234,7 @@ public sealed partial class MainWindow : Window
             "home" => "Home", "steps" => "Step definitions", "step-builder" => "Step builder", "settings" => "Settings", "support" => "Support", "applications" => "Applications",
             "office" => "Office", "winget" => "Applications - WinGet", "scheduled" => "Scheduled Tasks",
             "product-updates" => "2Pint Software updates",
+            "server-setup" => "DeployR server setup",
             "stifler-application" => "StifleR application",
             "driver-packs" => "WinPE driver packs",
             "transfer" => "Server-to-server transfer",
@@ -261,6 +265,7 @@ public sealed partial class MainWindow : Window
             : tag == "osd-history" ? "Results, run times, and downloads of the deployments saved from this DeployR server."
             : IsDeploymentLogTag(tag) ? "Deployment timing, step failures, and content downloads from this computer's logs."
             : tag == "product-updates" ? "Compare installed and available versions, then review upgrades on this DeployR server."
+            : tag == "server-setup" ? "Plan, install, and resume a full 2PXE, iPXE, StifleR, and DeployR server stack."
             : tag == "scheduled" ? "View saved tasks, check their results, or create a new application update task."
             : tag == "office" ? "Create an offline Microsoft 365 Apps application for DeployR."
             : tag == "winget" ? "Find WinGet applications for your DeployR server."
@@ -293,6 +298,8 @@ public sealed partial class MainWindow : Window
             await RefreshAutomationPageAsync();
         else if (tag == "product-updates")
             StartProductCheck(onlyIfNeeded: true);
+        else if (tag == "server-setup")
+            await ExecuteAsync(RefreshDeployRSetupAsync, clearFeedback: false);
         else if (tag == "stifler-application")
             await ExecuteAsync(token => RefreshStifleRAsync(token));
         else if (tag == "transfer")
@@ -1352,6 +1359,8 @@ public sealed partial class MainWindow : Window
         UpdateStifleRActions();
         HomePane.IsEnabled = !value;
         UpdateProductUpdateActions();
+        UpdateDeployRSetupActions();
+        DeployRSetupStages.IsEnabled = !value;
         SettingsPane.IsEnabled = !value;
         OfficePane.IsEnabled = !value;
         AutomationPane.IsEnabled = !value;

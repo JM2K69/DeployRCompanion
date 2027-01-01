@@ -37,6 +37,7 @@
     Author: Copilot
     Created: 2026-12-10
     Change History:
+    2027-01-01 - Add read-only planning, official package download, and confirmed full-stack DeployR server setup.
     2026-12-31 - Compare DeployR update and boot-image last-generated dates using the boot-image metadata.
     2026-12-24 - Add review and import of steps created in the step builder, and a task-sequence inventory for Bootstrap.json.
     2026-12-20 - Add read-only review and ZIP packaging for GitHub step-definition contributions.
@@ -104,7 +105,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidateSet('Refresh', 'ContributionReview', 'ContributionExport', 'StepBuilderCheck', 'StepBuilderPublish', 'SetupClient', 'ClientInfo', 'ServiceStatus', 'Connect', 'Inventory', 'RegenerateBootImage', 'DeleteContent', 'ContentUsage', 'EditInventory', 'EditContent', 'Preflight', 'Import', 'OfficeStatus', 'OfficeCheck', 'OfficeUpload', 'ApplicationStatus', 'ApplicationCheck', 'ApplicationUpload', 'DashboardApplicationUpload', 'WinGetCheck', 'WinGetUpload', 'ProductStatus', 'ProductUpgrade', 'ProductCleanup', 'StifleRClientStatus', 'StifleRClientPrepare', 'StifleRClientCheck', 'StifleRClientUpload', 'WinPEDriverPrepare', 'WinPEDriverStatus', 'WinPEDriverCheck', 'WinPEDriverPublish', 'TransferInventory', 'TransferPrepare', 'TransferPreflight', 'TransferApply', 'TransferExport', 'BackupStatus', 'BackupCreate', 'FullBackupCreate', 'Troubleshooting', 'TaskSequenceRefreshScan', 'TaskSequenceRefreshApply', 'Session')]
+    [ValidateSet('Refresh', 'ContributionReview', 'ContributionExport', 'StepBuilderCheck', 'StepBuilderPublish', 'SetupClient', 'ClientInfo', 'ServiceStatus', 'Connect', 'Inventory', 'RegenerateBootImage', 'DeleteContent', 'ContentUsage', 'EditInventory', 'EditContent', 'Preflight', 'Import', 'OfficeStatus', 'OfficeCheck', 'OfficeUpload', 'ApplicationStatus', 'ApplicationCheck', 'ApplicationUpload', 'DashboardApplicationUpload', 'WinGetCheck', 'WinGetUpload', 'ProductStatus', 'ProductUpgrade', 'ProductCleanup', 'StifleRClientStatus', 'StifleRClientPrepare', 'StifleRClientCheck', 'StifleRClientUpload', 'WinPEDriverPrepare', 'WinPEDriverStatus', 'WinPEDriverCheck', 'WinPEDriverPublish', 'TransferInventory', 'TransferPrepare', 'TransferPreflight', 'TransferApply', 'TransferExport', 'BackupStatus', 'BackupCreate', 'FullBackupCreate', 'Troubleshooting', 'ServerSetupStatus', 'ServerSetupRun', 'ServerSetupStage', 'ServerSetupDownload', 'TaskSequenceRefreshScan', 'TaskSequenceRefreshApply', 'Session')]
     [string]$Action,
 
     [Parameter(Mandatory)]
@@ -1029,7 +1030,7 @@ if ($Action -eq 'Session') {
         $errorMessage = $null
         $errorKind = $null
         try {
-            if ($command.action -notin @('Refresh', 'ContributionReview', 'ContributionExport', 'StepBuilderCheck', 'StepBuilderPublish', 'SetupClient', 'ClientInfo', 'ServiceStatus', 'Connect', 'Inventory', 'RegenerateBootImage', 'DeleteContent', 'ContentUsage', 'EditInventory', 'EditContent', 'Preflight', 'Import', 'OfficeStatus', 'OfficeCheck', 'OfficeUpload', 'ApplicationStatus', 'ApplicationCheck', 'ApplicationUpload', 'DashboardApplicationUpload', 'WinGetCheck', 'WinGetUpload', 'ProductStatus', 'ProductUpgrade', 'ProductCleanup', 'StifleRClientStatus', 'StifleRClientPrepare', 'StifleRClientCheck', 'StifleRClientUpload', 'WinPEDriverPrepare', 'WinPEDriverStatus', 'WinPEDriverCheck', 'WinPEDriverPublish', 'TransferInventory', 'TransferPrepare', 'TransferPreflight', 'TransferApply', 'TransferExport', 'BackupStatus', 'BackupCreate', 'FullBackupCreate', 'Troubleshooting', 'TaskSequenceRefreshScan', 'TaskSequenceRefreshApply')) { throw 'Invalid session operation.' }
+            if ($command.action -notin @('Refresh', 'ContributionReview', 'ContributionExport', 'StepBuilderCheck', 'StepBuilderPublish', 'SetupClient', 'ClientInfo', 'ServiceStatus', 'Connect', 'Inventory', 'RegenerateBootImage', 'DeleteContent', 'ContentUsage', 'EditInventory', 'EditContent', 'Preflight', 'Import', 'OfficeStatus', 'OfficeCheck', 'OfficeUpload', 'ApplicationStatus', 'ApplicationCheck', 'ApplicationUpload', 'DashboardApplicationUpload', 'WinGetCheck', 'WinGetUpload', 'ProductStatus', 'ProductUpgrade', 'ProductCleanup', 'StifleRClientStatus', 'StifleRClientPrepare', 'StifleRClientCheck', 'StifleRClientUpload', 'WinPEDriverPrepare', 'WinPEDriverStatus', 'WinPEDriverCheck', 'WinPEDriverPublish', 'TransferInventory', 'TransferPrepare', 'TransferPreflight', 'TransferApply', 'TransferExport', 'BackupStatus', 'BackupCreate', 'FullBackupCreate', 'Troubleshooting', 'ServerSetupStatus', 'ServerSetupRun', 'ServerSetupStage', 'ServerSetupDownload', 'TaskSequenceRefreshScan', 'TaskSequenceRefreshApply')) { throw 'Invalid session operation.' }
             if ($command.resetConnection) { $connection.Clear() }
             $dashboardCredential = $null
             if ($command.dashboardCredentials) {
@@ -1068,6 +1069,25 @@ if ($Action -eq 'Session') {
 try {
     $request = Get-Content -LiteralPath (Join-Path $WorkDirectory 'request.json') -Raw | ConvertFrom-Json @jsonTextDates
     switch ($Action) {
+        { $_ -in @('ServerSetupStatus', 'ServerSetupRun', 'ServerSetupStage', 'ServerSetupDownload') } {
+            . (Join-Path $PSScriptRoot 'CompanionServerSetup.ps1')
+            $result = if ($Action -eq 'ServerSetupStatus') {
+                Get-CompanionServerSetupStatus -Fqdn ([string]$request.fqdn) -PackageRoot ([string]$request.packageRoot) `
+                    -StateRoot ([string]$request.stateRoot)
+            }
+            elseif ($Action -eq 'ServerSetupRun') {
+                if ($request.confirmed -ne $true) { throw 'Confirm the full-stack server setup plan before installation.' }
+                Invoke-CompanionServerSetup -Fqdn ([string]$request.fqdn) -PackageRoot ([string]$request.packageRoot) `
+                    -StateRoot ([string]$request.stateRoot)
+            }
+            elseif ($Action -eq 'ServerSetupStage') {
+                if ($request.confirmed -ne $true) { throw 'Confirm the selected setup stage before installation.' }
+                Invoke-CompanionServerSetupStage -Fqdn ([string]$request.fqdn) -PackageRoot ([string]$request.packageRoot) `
+                    -StateRoot ([string]$request.stateRoot) -StageId ([string]$request.stageId)
+            }
+            else { Save-CompanionServerSetupPackages -Destination ([string]$request.destination) }
+            $result | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $resultPath -Encoding utf8
+        }
         'Troubleshooting' {
             . (Join-Path $PSScriptRoot 'CompanionProductUpdates.ps1')
             . (Join-Path $PSScriptRoot 'CompanionBackup.ps1')

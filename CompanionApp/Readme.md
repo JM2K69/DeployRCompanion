@@ -43,7 +43,7 @@ Navigation uses fixed, non-collapsible section headings:
 | Reporting | Deployment analysis, OSD history | None |
 | Automation | Scheduled Tasks | Scripts |
 | Server Maintenance | Server backup, Server transfer and local export | None |
-| 2Pint Software | Local installed/release versions, confirmed product upgrades from release feeds or ZIP files, and cleanup of old installers | None |
+| 2Pint Software | Guided server setup, local installed/release versions, confirmed product upgrades from release feeds or ZIP files, and cleanup of old installers | None |
 
 Planned pages are selectable without a server connection and display **Coming soon**,
 with no feature actions enabled.
@@ -1425,6 +1425,38 @@ when the task sequence uses user authentication, and otherwise the method, such 
   deployments are removed first and the newest one is always kept.
 
 ## 2Pint Software
+
+### DeployR server setup
+
+Use **DeployR server setup** on a new server before connecting it to Companion. The
+workflow targets the full stack: SQL Express for iPXE Web Service, 2PXE, iPXE Web
+Service, StifleR Server, Dashboard and WMI Agent, and DeployR. DeployR keeps its SQLite
+default. IIS is not installed or configured, and the legacy separate iPXE-files
+archive is not part of the automated flow.
+
+1. Run Companion as administrator and enter a fully qualified DNS name that
+   resolves to the server.
+2. Choose a folder containing the extracted official 2Pint Software MSIs. Select
+   **Refresh setup plan**. Companion requires one MSI for every required product
+   and rejects invalid or unsigned files.
+   Alternatively, select **Download official software** to fetch the latest stable
+   2PXE, iPXE Web Service, StifleR, and DeployR bundles from
+   `releases.2pintsoftware.com`. Companion validates each published SHA-256
+   checksum and every extracted MSI signature before using the staged folder.
+3. Review the prerequisite and product stages. Installed stages are marked
+   **Installed**. Stages that remain to run are marked **Needs install**.
+   Select **Install** on an individual dependency-ready stage to run it manually,
+   or use the full workflow to process the remaining stages in order.
+4. Select **Review and install**. The confirmation lists the machine-wide
+   changes and requires an explicit install action.
+5. Companion runs one stage at a time. It stops at a reboot checkpoint, then can
+   continue the remaining stages after Windows restarts.
+6. Use **Open setup logs** to review each installer stage.
+
+The page is intended for a guided lab/POC installation using the assumptions in
+the existing 2Pint install automation. Production deployments should review the
+official product documentation and environment-specific SQL, certificate,
+licensing, DNS, and security settings.
 
 ### 2Pint Software updates
 
