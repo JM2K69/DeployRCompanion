@@ -2,6 +2,16 @@
 
 Brief project updates; each category's changelog has more detail.
 
+## 2026-12-31
+
+- **Boot-image freshness is visible before deployment.** The x64 boot images page uses the
+  DeployR boot-image object's generation date and the local DeployR installation date to show a
+  green current banner or a yellow recommendation to regenerate. It also lists both dates.
+  Companion never regenerates automatically.
+- **Product update logs are easier to follow.** During an upgrade, Companion can launch the
+  current MSI log in DeployR Log Viewer. **Open logs in Explorer** remains available for the
+  complete run folder.
+
 ## 2026-12-26
 
 - **Follow your deployments in the new OSD history page.** Companion saves the logs of finished

@@ -12,6 +12,7 @@
     Author: Copilot
     Created: 2026-12-10
     Change History:
+    2026-12-31 - Verify boot-image generation dates are returned from DeployR metadata.
     2026-12-24 - Verify step builder review, import, update, stale reviews, and script syntax errors.
     2026-12-22 - Verify contribution ZIPs contain source folders with separate scripts and no content items.
     2026-12-20 - Verify contribution ZIP layout, catalog generation, shared dependencies, publication checks, and payload conflicts.
@@ -440,6 +441,7 @@ function Invoke-DeployRRestMethod {
             id = '00000003-0000-0000-0000-000000000001'; name = 'Windows PE x64'
             architecture = 'X64'; platform = 'Windows'; status = 'Pending'
             relativePath = 'Content/Boot/winpe_amd64.wim'; lastGeneratedStatus = 'Generating...'
+            dateGenerated = 1798588200
             driversContentItem = "${contentId}:1"
             extraFilesContentItem = '11111111-2222-3333-4444-555555555555:2'
         }
@@ -564,7 +566,9 @@ function Invoke-DeployRRestMethod {
     Assert-TracedCommand 'inventory-boot' '$bootImages = Get-DeployRMetadata -Type BootImage | Where-Object *'
     Assert-TracedCommand 'inventory-boot' '$contentItems = Get-DeployRMetadata -Type ContentItem'
     if ($inventory.items[0].details -notlike '*Status: Pending*' -or
-        $inventory.items[0].details -notlike '*Last generation status: Generating...*') {
+        $inventory.items[0].details -notlike '*Last generation status: Generating...*' -or
+        $inventory.items[0].details -notlike '*Last regeneration date: *' -or
+        [DateTimeOffset]$inventory.items[0].lastRegenerationDate -ne [DateTimeOffset]::FromUnixTimeSeconds(1798588200)) {
         throw 'Boot inventory did not report both the image state and the current generation status.'
     }
     $driverReference = $inventory.items[0].references | Where-Object label -eq 'Drivers'

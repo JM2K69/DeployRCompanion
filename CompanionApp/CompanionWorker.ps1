@@ -37,6 +37,7 @@
     Author: Copilot
     Created: 2026-12-10
     Change History:
+    2026-12-31 - Compare DeployR update and boot-image generation dates using the boot-image metadata.
     2026-12-24 - Add review and import of steps created in the step builder, and a task-sequence inventory for Bootstrap.json.
     2026-12-20 - Add read-only review and ZIP packaging for GitHub step-definition contributions.
     2026-12-19 - Add the Events troubleshooting scope with a 1, 3, 7, or 30 day window.
@@ -399,10 +400,31 @@ function Get-CompanionBootReferenceFields {
     }
 }
 
+function ConvertTo-CompanionDateOffset {
+    param($Value)
+    if ($null -eq $Value -or [string]::IsNullOrWhiteSpace([string]$Value)) { return $null }
+    if ($Value -is [DateTimeOffset]) { return $Value }
+    if ($Value -is [datetime]) { return [DateTimeOffset]$Value }
+    $timestamp = 0L
+    if ([long]::TryParse([string]$Value, [Globalization.NumberStyles]::Integer,
+        [Globalization.CultureInfo]::InvariantCulture, [ref]$timestamp)) {
+        if ($timestamp -gt 253402300799L) { $timestamp = [math]::Floor($timestamp / 1000) }
+        return [DateTimeOffset]::FromUnixTimeSeconds($timestamp)
+    }
+    $parsed = [DateTimeOffset]::MinValue
+    if ([DateTimeOffset]::TryParse([string]$Value, [Globalization.CultureInfo]::InvariantCulture,
+        [Globalization.DateTimeStyles]::AssumeLocal, [ref]$parsed)) {
+        return $parsed
+    }
+    throw "DeployR returned an invalid date '$Value'."
+}
+
 function Get-CompanionInventory {
     param(
         [ValidateSet('steps', 'content', 'boot', 'tasks')][string]$Section,
-        [string]$ContentId
+        [string]$ContentId,
+        [string]$Server,
+        [bool]$IncludeLocalDates
     )
 
     $items = switch ($Section) {
@@ -469,6 +491,22 @@ function Get-CompanionInventory {
             }
         }
         'boot' {
+            $localDates = $null
+            if ($IncludeLocalDates) {
+                . (Join-Path $PSScriptRoot 'CompanionProductUpdates.ps1')
+                Assert-TwoPintLocalServer -Server $Server
+                $deployRInstall = @(Get-TwoPintInstalledApps | Where-Object Name -EQ '2Pint Software DeployR' |
+                    Sort-Object InstallDate -Descending | Select-Object -First 1)
+                $deployRUpdateDate = $null
+                if ($deployRInstall.Count -eq 1 -and $deployRInstall[0].InstallDate -match '^\d{8}$') {
+                    $deployRUpdateDate = [DateTimeOffset]::ParseExact(
+                        $deployRInstall[0].InstallDate, 'yyyyMMdd', [Globalization.CultureInfo]::InvariantCulture,
+                        [Globalization.DateTimeStyles]::AssumeLocal)
+                }
+                $localDates = [pscustomobject]@{
+                    DeployRUpdateDate = $deployRUpdateDate
+                }
+            }
             Write-CommandTrace -Command 'Get-DeployRMetadata' -Parameters ([ordered]@{ Type = 'BootImage' }) -PipeTo "Where-Object { `$_.platform -eq 'Windows' -and `$_.architecture -eq 'x64' }" -Assign '$bootImages' -Why 'Lists the x64 Windows boot images.'
             $images = @(Get-DeployRMetadata -Type BootImage -ErrorAction Stop |
                 Where-Object { $_.platform -eq 'Windows' -and $_.architecture -eq 'x64' } | Sort-Object name)
@@ -476,6 +514,7 @@ function Get-CompanionInventory {
             $contentItems = @(Get-DeployRMetadata -Type ContentItem -ErrorAction Stop | Where-Object { $_ })
             $referenceFields = Get-CompanionBootReferenceFields
             foreach ($image in $images) {
+                $lastRegenerationDate = ConvertTo-CompanionDateOffset $image.dateGenerated
                 $references = @(
                     foreach ($field in $referenceFields.Keys) {
                         $value = [string]$image.$field
@@ -502,7 +541,11 @@ function Get-CompanionInventory {
                         "Status: $($image.status)"
                         "Relative path: $($image.relativePath)"
                         "Last generation status: $($image.lastGeneratedStatus)"
+                        "Last DeployR build update: $(if ($localDates.DeployRUpdateDate) { ([DateTimeOffset]$localDates.DeployRUpdateDate).ToLocalTime().ToString('d') } else { 'Unavailable' })"
+                        "Last regeneration date: $(if ($lastRegenerationDate) { ([DateTimeOffset]$lastRegenerationDate).ToLocalTime().ToString('g') } else { 'Unavailable' })"
                     ) -join "`n`n"
+                    deployRUpdateDate = if ($localDates) { $localDates.DeployRUpdateDate } else { $null }
+                    lastRegenerationDate = $lastRegenerationDate
                     references = $references
                 }
             }
@@ -1283,7 +1326,8 @@ try {
             Connect-CompanionServer -Server $server -ModulePath $clientInfo.modulePath -Passcode $passcode
             $passcode = $null
             Write-Activity "Reading server inventory: $($request.section). No server changes will be made."
-            Get-CompanionInventory -Section ([string]$request.section) -ContentId ([string]$request.contentId) |
+            Get-CompanionInventory -Section ([string]$request.section) -ContentId ([string]$request.contentId) `
+                -Server $server -IncludeLocalDates ([bool]$request.includeLocalDates) |
                 ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $resultPath -Encoding utf8
             Write-Activity 'Server inventory refreshed.'
         }

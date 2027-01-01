@@ -60,6 +60,7 @@
     Author: Copilot
     Created: 2026-12-11
     Change History:
+    2026-12-31 - Add boot-image generation metadata and freshness UI fixtures.
     2026-12-22 - Verify Diagnostics sits between the server navigation and Automation.
     2026-12-22 - Verify the DeployR.log overview, steps, and log files sections on a deployment sub-page.
     2026-12-22 - Verify the deployment log list, filtering, and per-log sub-pages from a fixture Logs folder.
@@ -1147,13 +1148,14 @@ function Get-DeployRMetadata {
             id = '00000003-0000-0000-0000-000000000001'; name = 'Windows PE x64'
             architecture = 'x64'; platform = 'Windows'; status = 'Pending'
             relativePath = 'Content/Boot/winpe_amd64.wim'; lastGeneratedStatus = 'Generating...'
+            dateGenerated = 1798588200
             driversContentItem = 'd819ff51-72a1-4e3c-bdf3-fcb69cf1bbab:1'
         }
         if (Test-Path (Join-Path $env:COMPANION_NATIVE_UI_ROOT 'second-boot')) {
             [pscustomobject]@{
                 id = '00000003-0000-0000-0000-000000000002'; name = 'Windows PE x64 alternate'
                 architecture = 'x64'; platform = 'Windows'; status = 'Generated'
-                relativePath = 'Content/Boot/alternate.wim'; lastGeneratedStatus = 'Generated'
+                relativePath = 'Content/Boot/alternate.wim'; lastGeneratedStatus = 'Generated'; dateGenerated = 1798588200
             }
         }
     }

@@ -123,6 +123,19 @@ try
         "An item without versions permitted selecting versions.");
     Check(ServerConnectionDiagnostics.Hostname("https://DEPLOYR.example.test:7281", "Profile") == "deployr.example.test",
         "Home did not separate the server hostname from its URL.");
+    var currentBootImage = new ServerInventoryItem
+    {
+        DeployRUpdateDate = new DateTimeOffset(2026, 12, 30, 0, 0, 0, TimeSpan.Zero),
+        LastRegenerationDate = new DateTimeOffset(2026, 12, 30, 22, 10, 0, TimeSpan.Zero)
+    };
+    Check(currentBootImage.RegenerationNeedsAttention == false &&
+        new ServerInventoryItem
+        {
+            DeployRUpdateDate = currentBootImage.DeployRUpdateDate,
+            LastRegenerationDate = new DateTimeOffset(2026, 12, 29, 22, 10, 0, TimeSpan.Zero)
+        }.RegenerationNeedsAttention == true &&
+        new ServerInventoryItem().RegenerationNeedsAttention is null,
+        "Boot-image freshness did not compare regeneration and DeployR update dates.");
     Check(ServerConnectionDiagnostics.Hostname("", "DeployR") == "DeployR", "An unconfigured server lost its profile fallback.");
     Check(ServerConnectionDiagnostics.DescribeLocalService("Stopped").Contains("stopped and cannot accept connections"),
         "Stopped-service diagnostics did not explain the failed connection.");

@@ -1005,8 +1005,10 @@
                                 </Grid>
                             </DataTemplate>
                         </Grid.Resources>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                        <Grid ColumnSpacing="12">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <InfoBar x:Name="BootRegenerationFreshness" Visibility="Collapsed" IsOpen="True" IsClosable="False"
+                                 AutomationProperties.AutomationId="BootRegenerationFreshness" />
+                        <Grid Grid.Row="1" ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <TextBox x:Name="ServerSearchBox" PlaceholderText="Search server items" TextChanged="ServerSearch_TextChanged"
                                      AutomationProperties.AutomationId="ServerSearchBox" />
@@ -1020,7 +1022,7 @@
                             <Button x:Name="ServerRefreshButton" Grid.Column="2" Content="Refresh server" Click="ServerRefresh_Click"
                                     AutomationProperties.AutomationId="ServerRefreshButton" />
                         </Grid>
-                        <Grid Grid.Row="1" ColumnSpacing="18">
+                        <Grid Grid.Row="2" ColumnSpacing="18">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                             <Border CornerRadius="12" Padding="6" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                                 <ListView x:Name="ServerList" SelectionMode="Single" SelectionChanged="ServerList_SelectionChanged"
@@ -1091,7 +1093,7 @@
                                 </ScrollViewer>
                             </Border>
                         </Grid>
-                        <StackPanel Grid.Row="2" Spacing="8">
+                        <StackPanel Grid.Row="3" Spacing="8">
                             <TextBlock x:Name="ServerCount" TextWrapping="Wrap" AutomationProperties.AutomationId="ServerCount" />
                             <Grid x:Name="ServerUsageBar" Visibility="Collapsed" ColumnSpacing="8">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>

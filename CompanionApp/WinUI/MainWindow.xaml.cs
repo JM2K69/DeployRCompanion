@@ -321,7 +321,11 @@ public sealed partial class MainWindow : Window
         FilterServerInventory();
         ServerCount.Text = "No server inventory loaded. If loading fails, use Refresh server to retry.";
         var result = await RunOperationAsync("Inventory",
-            new { settings.Server, settings.ModulePath, section = serverSection }, token);
+            new
+            {
+                settings.Server, settings.ModulePath, section = serverSection,
+                includeLocalDates = serverSection == "boot" && UsingLocalServer
+            }, token);
         var inventory = result.Deserialize<ServerInventory>(CompanionJson.Options)
             ?? throw new InvalidDataException("The server inventory is invalid.");
         if (inventory.Section != serverSection || inventory.Items is null ||
@@ -367,6 +371,7 @@ public sealed partial class MainWindow : Window
         DeleteContentButton.Visibility = Visibility.Collapsed;
         BootRegenerateCommand.Text = "";
         BootRegenerateCommandPanel.Visibility = Visibility.Collapsed;
+        BootRegenerationFreshness.Visibility = Visibility.Collapsed;
         ServerCount.Text = visible.Count == 0
             ? (serverItems.Count == 0 ? "No items found on the server for this section."
                 : type == "All" && ContentUsageFilter.SelectedIndex == 0 ? "No items match your search." : "No items match your search or filters.")
@@ -443,6 +448,27 @@ public sealed partial class MainWindow : Window
               $"Connect-DeployR -Url {PowerShellGuideCatalog.Quote(settings.Server)} -Passcode (Read-Host 'DeployR passcode' -MaskInput)\n" +
               $"Invoke-DeployRRestMethod -RelativeUri '/v1/BootImage/{Guid.Parse(item.Id):D}/Generate?regenerate=true' -Method POST"
             : "";
+        if (serverSection == "boot")
+        {
+            BootRegenerationFreshness.Visibility = Visibility.Visible;
+            BootRegenerationFreshness.Severity = item.RegenerationNeedsAttention switch
+            {
+                true => InfoBarSeverity.Warning,
+                false => InfoBarSeverity.Success,
+                _ => InfoBarSeverity.Informational
+            };
+            BootRegenerationFreshness.Title = item.RegenerationNeedsAttention switch
+            {
+                true => "Boot image regenerated before the last DeployR update; regeneration recommended",
+                false => "Boot image regenerated after the last DeployR update",
+                _ => "Boot-image regeneration date unavailable"
+            };
+            var update = item.DeployRUpdateDate?.ToLocalTime().ToString("d") ?? "Unavailable";
+            var regeneration = item.LastRegenerationDate?.ToLocalTime().ToString("g") ?? "Unavailable";
+            BootRegenerationFreshness.Message =
+                $"Last DeployR build update: {update}{Environment.NewLine}Last regeneration date: {regeneration}";
+        }
+        else BootRegenerationFreshness.Visibility = Visibility.Collapsed;
     }
 
     private async void ServerRefresh_Click(object sender, RoutedEventArgs args) => await ExecuteAsync(RefreshServerInventoryAsync);

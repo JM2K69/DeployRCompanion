@@ -880,7 +880,10 @@ Boot-image assignments remain read-only. On **x64 boot images**, select an image
 review its assignments, and choose **Regenerate boot image**. Confirm the server,
 image, and assigned content to queue a full regeneration. Companion checks that
 the image and assignments have not changed since review. Generation runs on the
-server; use **Refresh server** to monitor its status until it completes.
+server; use **Refresh server** to monitor its status until it completes. On the
+selected DeployR server itself, the page compares the last DeployR build update
+date with the boot image's `Date generated` value from DeployR and highlights an image that
+predates the update. It does not regenerate automatically.
 
 The details also include a selectable PowerShell 7 command for manual regeneration.
 It prompts for the passcode; omit `-Passcode` to use interactive sign-in.

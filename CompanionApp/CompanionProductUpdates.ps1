@@ -30,6 +30,7 @@
     Author: Copilot
     Created: 2026-12-14
     Change History:
+    2026-12-31 - Include uninstall-registry install dates for the boot-image freshness check.
     2026-12-17 - Start upgraded product services and restore their automatic startup setting.
     2026-12-17 - Accept UTF-8 byte-order marks in published checksum files.
     2026-12-17 - Skip unreadable local ZIPs, keep the installed version during cleanup, and remove a staging run when nothing from it was installed.
@@ -105,7 +106,11 @@ function Get-TwoPintInstalledApps {
                         if ($null -eq $key) { continue }
                         $display = [string]$key.GetValue('DisplayName')
                         if ($display -match '(?i)StifleR|DeployR') {
-                            [pscustomobject]@{ Name = $display; Version = [string]$key.GetValue('DisplayVersion') }
+                            [pscustomobject]@{
+                                Name = $display
+                                Version = [string]$key.GetValue('DisplayVersion')
+                                InstallDate = [string]$key.GetValue('InstallDate')
+                            }
                         }
                     }
                     finally { if ($null -ne $key) { $key.Dispose() } }

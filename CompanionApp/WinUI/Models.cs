@@ -152,9 +152,15 @@ public sealed class ServerInventoryItem
     public Dictionary<string, JsonElement> Metadata { get; set; } = [];
     public List<BootContentReference> References { get; set; } = [];
     public List<ContentEditTarget> Versions { get; set; } = [];
+    public DateTimeOffset? DeployRUpdateDate { get; set; }
+    public DateTimeOffset? LastRegenerationDate { get; set; }
     [System.Text.Json.Serialization.JsonIgnore]
     public ContentUsage? Usage { get; set; }
     public string RowSummary => Usage is null ? Summary : $"{Summary} | {Usage.RowText}";
+    public bool? RegenerationNeedsAttention =>
+        DeployRUpdateDate is { } update && LastRegenerationDate is { } regeneration
+            ? regeneration.Date < update.Date
+            : null;
     public override string ToString() => Name;
 }
 
