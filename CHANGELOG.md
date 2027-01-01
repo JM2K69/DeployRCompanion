@@ -46,6 +46,55 @@ Brief project updates; each category's changelog has more detail.
   PowerShell script that reads them, and import the step into DeployR after a syntax check and
   review. See [Step builder](./CompanionApp/Readme.md#step-builder).
 
+## 2026-12-22
+
+- **Deployment analysis is available for archived task-sequence runs.** Companion analyzes
+  `DeployR-StepResults.json`, `DeployR-DownloadStats.json`, and `DeployR.log` from folders or ZIPs,
+  then reports outcomes, steps, downloads, restarts, clock corrections, warnings, and source log
+  files.
+- **Export unpublished custom step definitions for contribution.** The connected Custom step
+  definitions page can select items absent from the community catalog and prepare a reviewed
+  source-folder/JSON export for the repository.
+- **Refresh task-sequence references after step-definition imports.** Companion scans current task
+  sequences for a replaced step, preserves user-configured settings, and updates matching steps
+  only after review and backup.
+- **Product update status distinguishes incomplete online checks.** Home and Product updates show
+  a retryable warning instead of claiming all products are current when a release check fails.
+
+## 2026-12-20
+
+- **Step-definition catalog publishing is automated.** Added catalog generation, publication-date
+  preparation, validation, contribution guidance, and workflows for reviewing community
+  step-definition additions.
+- **Recently added step definitions are identified in the UI.** Catalog entries can show a `NEW`
+  badge and are sorted consistently by publication date and name.
+
+## 2026-12-19
+
+- **Added local-server troubleshooting pages** for prerequisites, databases and certificates,
+  boot images and content, PlatformR status, and event logs. Checks are read-only and can be
+  exported as a report.
+- **Expanded server backup.** Detect the DeployR, StifleR, SQL History, iPXE, and 2PXE data that
+  can be backed up; allow verified selections; and report partial or failed backup work explicitly.
+- **Expanded the Applications catalog** with additional official Git, Chrome, Brave, LibreOffice,
+  PowerToys, Remote Desktop Manager, WinDirStat, Obsidian, and related application packages.
+- **Added content-type filtering** for server content and bulk editing.
+- **Added contextual Help** throughout the app, including offline page guidance, official
+  documentation links, and focused information buttons.
+
+## 2026-12-18
+
+- **Bulk-edit content metadata.** Group content items and versions, select tag/status changes,
+  review all targets, and apply changes with stale-state and permission checks.
+- **Create WinGet application content.** Search WinGet, select an architecture, prepare a
+  validated installer, and publish it to DeployR.
+- **Office publishing uses the DeployR API** rather than requiring StifleR Dashboard upload
+  credentials.
+- **Product and connection checks run more safely in the background.** Local/remote profiles and
+  unavailable storage paths are identified explicitly without changing an active foreground task.
+- **Build output is reproducible from the fixed `win-x64` test folder**, and release builds can
+  retain the test build while producing a versioned ZIP.
+
 ## 2026-12-17
 
 - **The app shows its version and tells you when a newer release is on GitHub.**
@@ -132,6 +181,10 @@ Brief project updates; each category's changelog has more detail.
   online release. See [2Pint Software updates](./CompanionApp/Readme.md#2pint-software-updates).
 - Added cleanup of old installers that keeps the two newest versions of each product: a previewed
   **Clean up old installers...** action, plus an automatic cleanup after a fully successful upgrade.
+- Added a **Server transfer** workflow that exports and imports selected DeployR content, step
+  definitions, and task sequences, including dependency discovery and stale-state checks.
+- Added server backups with selectable DeployR content and database components, safe temporary
+  files, and explicit failures for missing or unreadable sources.
 - Fixed a bug sweep across the app: installs are now verified when Windows registers a three-part
   version for a four-part MSI; a request timeout fails only that item instead of cancelling a whole
   scheduled run or screen refresh; a failed download extraction can no longer make cleanup delete a
@@ -140,6 +193,44 @@ Brief project updates; each category's changelog has more detail.
   typographic quotes; list rows now read their names (not internal type names) to screen readers;
   and several unguarded version parses, ZIP and temp-folder edge cases were
   hardened.
+
+## 2026-12-15
+
+- Added native WinPE driver-pack preparation and publishing for HP, Dell, and Panasonic.
+  Companion selects the manufacturer/model source, validates the official archive, stages the
+  pack, and publishes it as tagged DeployR content without rebuilding boot images.
+
+## 2026-12-14
+
+- Added Scheduled Tasks for application maintenance, with retained job history, Windows Task
+  Scheduler integration, explicit SYSTEM verification, activity logs, and retry/overlap handling.
+- Added the Product updates page for local 2Pint Software version discovery and reviewed DeployR,
+  StifleR, and component upgrades.
+- Added StifleR Client application preparation and publishing, including validated client
+  settings and a generated installation package.
+- Added a Home page with local/remote server status, product-update summaries, recent automation,
+  and direct navigation to common work.
+
+## 2026-12-13
+
+- Renamed and rebranded the project as **DeployR Companion** across the WinUI app, repository
+  sources, launchers, worker, tests, and build workflow.
+- Added native application and Office content workflows: prepare verified installers, compare
+  uploaded builds, append or replace content versions after review, and retain tags and language or
+  architecture metadata.
+
+## 2026-12-11
+
+- Added the first native WinUI Companion app with server connection, custom step-definition and
+  content inventories, version details, activation, and bulk tag/status editing.
+- Added server-local profile detection from the DeployR machine registry, plus persistent settings
+  and protected passcodes.
+
+## 2026-12-12
+
+- Added the portable WinUI release structure and build script used for self-contained `win-x64`
+  test and release output.
+
 ## 2026-12-10
 
 - Added custom step definitions and import guidance: [StepDefinitions changelog](./StepDefinitions/CHANGELOG.md).
