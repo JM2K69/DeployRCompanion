@@ -60,7 +60,7 @@
     Author: Copilot
     Created: 2026-12-11
     Change History:
-    2027-01-01 - Verify bulk application selection and filtered content selection controls.
+    2027-01-01 - Verify bulk selection controls and Reporting navigation.
     2026-12-31 - Add boot-image generation and modification metadata and freshness UI fixtures.
     2026-12-22 - Verify Diagnostics sits between the server navigation and Automation.
     2026-12-22 - Verify the DeployR.log overview, steps, and log files sections on a deployment sub-page.
@@ -2655,7 +2655,7 @@ public static class CompanionWindowIcon {
         Select-CatalogStep $window 'Other fixture' 'Other fixture'
         Wait-Text $window 'CatalogDescription' 'No description is available in this catalog.*'
         Set-Field $window 'SearchBox' ''
-        $headers = @('CONTENT CREATION', 'YOUR DEPLOYR SERVER', 'DIAGNOSTICS',
+        $headers = @('CONTENT CREATION', 'YOUR DEPLOYR SERVER', 'DIAGNOSTICS', 'REPORTING',
             'AUTOMATION', 'SERVER MAINTENANCE', '2PINT SOFTWARE')
         Assert-NavigationOrder $window $headers
         Assert-NavigationOrder $window @('AUTOMATION', 'Scheduled Tasks', 'Scripts', 'SERVER MAINTENANCE')

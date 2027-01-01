@@ -11,6 +11,8 @@ Brief project updates; each category's changelog has more detail.
   **Select all showing versions** to Bulk edit content. Each action selects only the matching
   row type for items in the current search and type filter, preventing invalid mixed
   item-tag/version status operations.
+- **Reporting has its own navigation section.** Deployment analysis and OSD history are now
+  grouped under Reporting, separate from live server diagnostics.
 
 ## 2026-12-31
 

@@ -39,7 +39,8 @@ Navigation uses fixed, non-collapsible section headings:
 | --- | --- | --- |
 | Content Creation | Step definitions, Step builder, Applications, Office, WinPE driver packs, StifleR Client application | Task sequences |
 | Your DeployR Server | Custom step definitions, Content items, x64 boot images, Bulk edit content | None |
-| Diagnostics | Troubleshooting: Prerequisites, Databases & certificates, Boot images & content, PlatformR Status, Event logs; Deployment analysis; OSD history | None |
+| Diagnostics | Troubleshooting: Prerequisites, Databases & certificates, Boot images & content, PlatformR Status, Event logs | None |
+| Reporting | Deployment analysis, OSD history | None |
 | Automation | Scheduled Tasks | Scripts |
 | Server Maintenance | Server backup, Server transfer and local export | None |
 | 2Pint Software | Local installed/release versions, confirmed product upgrades from release feeds or ZIP files, and cleanup of old installers | None |
@@ -1310,9 +1311,11 @@ messages are included in shortened form. Review machine names, endpoints,
 and content names before sharing it. Checks do not modify server configuration,
 start services, or regenerate boot images.
 
+## Reporting
+
 ### Deployment analysis
 
-1. On the DeployR server, open **Diagnostics → Deployment analysis**. Companion
+1. On the DeployR server, open **Reporting → Deployment analysis**. Companion
    lists the computer log ZIPs in the content library's `Logs` folder (for
    example `D:\DeployRContentLib\Logs`), newest first. DeployR names them
    `yyyyMMdd_HHmmss_COMPUTERNAME.zip`; other files such as `Sync.log` are
@@ -1381,7 +1384,7 @@ them from **Log files**.
 
 ### OSD history
 
-DeployR's `Logs` folder can be cleaned at any time. **Diagnostics → OSD history**
+DeployR's `Logs` folder can be cleaned at any time. **Reporting → OSD history**
 keeps what you need to follow your deployments over time.
 
 ![OSD history with totals and the list of saved deployments, using sample data](./media/osd-history.png)

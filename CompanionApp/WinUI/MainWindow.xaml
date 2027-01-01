@@ -133,6 +133,8 @@
                         </NavigationViewItem>
                     </NavigationViewItem.MenuItems>
                 </NavigationViewItem>
+                <NavigationViewItemSeparator />
+                <NavigationViewItemHeader Content="REPORTING" />
                 <NavigationViewItem x:Name="DeploymentLogsNavigationItem" Content="Deployment analysis" Tag="deployment-logs" AutomationProperties.AutomationId="DeploymentLogsNav">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D2;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
